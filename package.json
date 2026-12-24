@@ -1,0 +1,47 @@
+{
+  "name": "nexway-cli",
+  "version": "1.0.0",
+  "description": "Nexway CLI — Beyond Localhost. Self-hosted HTTP(S) development tunnels.",
+  "license": "Apache-2.0",
+  "author": "Spark LogicX LLC",
+  "keywords": [
+    "nexway",
+    "tunnel",
+    "localhost",
+    "reverse-proxy",
+    "https",
+    "webhook",
+    "frp",
+    "cli",
+    "devtools"
+  ],
+  "type": "module",
+  "bin": {
+    "nexway": "./dist/index.js"
+  },
+  "files": [
+    "dist/index.js",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nexwayspace/cli.git"
+  },
+  "homepage": "https://github.com/nexwayspace/cli#readme",
+  "bugs": {
+    "url": "https://github.com/nexwayspace/cli/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "smoke": "node ./dist/index.js --version && node ./dist/index.js --help"
+  },
+  "dependencies": {}
+}

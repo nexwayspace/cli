@@ -1,0 +1,13 @@
+Nexway CLI (nexway-cli)
+Copyright (c) 2026 Spark LogicX LLC
+
+This distribution downloads and executes FRP (Fast Reverse Proxy) v0.72.1 at runtime
+after verifying official SHA-256 release checksums.
+FRP is licensed under the Apache License, Version 2.0:
+  https://github.com/fatedier/frp/blob/dev/LICENSE
+
+Bundled open-source dependencies:
+- commander (MIT)
+- zod (MIT)
+- yaml (ISC)
+- fflate (MIT)
