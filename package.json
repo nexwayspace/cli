@@ -1,6 +1,6 @@
 {
   "name": "nexway-cli",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Nexway CLI — Beyond Localhost. Self-hosted HTTP(S) development tunnels.",
   "license": "Apache-2.0",
   "author": "Spark LogicX LLC",
@@ -17,7 +17,7 @@
   ],
   "type": "module",
   "bin": {
-    "nexway": "./dist/index.js"
+    "nexway": "dist/index.js"
   },
   "files": [
     "dist/index.js",

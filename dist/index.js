@@ -16656,7 +16656,7 @@ async function readSecretStdinOrPrompt(promptText, fromStdin) {
 }
 
 // src/index.ts
-var CLI_VERSION = "1.0.0";
+var CLI_VERSION = "1.0.1";
 function getCtx(cmd) {
   const opts = cmd.optsWithGlobals();
   return {
