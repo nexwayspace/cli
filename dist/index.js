@@ -1149,8 +1149,8 @@ var require_command = __commonJS({
   "../../node_modules/.pnpm/commander@13.1.0/node_modules/commander/lib/command.js"(exports) {
     var EventEmitter3 = __require("node:events").EventEmitter;
     var childProcess = __require("node:child_process");
-    var path5 = __require("node:path");
-    var fs7 = __require("node:fs");
+    var path6 = __require("node:path");
+    var fs8 = __require("node:fs");
     var process2 = __require("node:process");
     var { Argument: Argument2, humanReadableArgName } = require_argument();
     var { CommanderError: CommanderError2 } = require_error();
@@ -2131,7 +2131,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
        * @param {string} subcommandName
        */
       _checkForMissingExecutable(executableFile, executableDir, subcommandName) {
-        if (fs7.existsSync(executableFile)) return;
+        if (fs8.existsSync(executableFile)) return;
         const executableDirMessage = executableDir ? `searched for local subcommand relative to directory '${executableDir}'` : "no directory for search for local subcommand, use .executableDir() to supply a custom directory";
         const executableMissing = `'${executableFile}' does not exist
  - if '${subcommandName}' is not meant to be an executable command, remove description parameter from '.command()' and use '.description()' instead
@@ -2149,11 +2149,11 @@ Expecting one of '${allowedValues.join("', '")}'`);
         let launchWithNode = false;
         const sourceExt = [".js", ".ts", ".tsx", ".mjs", ".cjs"];
         function findFile(baseDir, baseName) {
-          const localBin = path5.resolve(baseDir, baseName);
-          if (fs7.existsSync(localBin)) return localBin;
-          if (sourceExt.includes(path5.extname(baseName))) return void 0;
+          const localBin = path6.resolve(baseDir, baseName);
+          if (fs8.existsSync(localBin)) return localBin;
+          if (sourceExt.includes(path6.extname(baseName))) return void 0;
           const foundExt = sourceExt.find(
-            (ext) => fs7.existsSync(`${localBin}${ext}`)
+            (ext) => fs8.existsSync(`${localBin}${ext}`)
           );
           if (foundExt) return `${localBin}${foundExt}`;
           return void 0;
@@ -2165,21 +2165,21 @@ Expecting one of '${allowedValues.join("', '")}'`);
         if (this._scriptPath) {
           let resolvedScriptPath;
           try {
-            resolvedScriptPath = fs7.realpathSync(this._scriptPath);
+            resolvedScriptPath = fs8.realpathSync(this._scriptPath);
           } catch {
             resolvedScriptPath = this._scriptPath;
           }
-          executableDir = path5.resolve(
-            path5.dirname(resolvedScriptPath),
+          executableDir = path6.resolve(
+            path6.dirname(resolvedScriptPath),
             executableDir
           );
         }
         if (executableDir) {
           let localFile = findFile(executableDir, executableFile);
           if (!localFile && !subcommand._executableFile && this._scriptPath) {
-            const legacyName = path5.basename(
+            const legacyName = path6.basename(
               this._scriptPath,
-              path5.extname(this._scriptPath)
+              path6.extname(this._scriptPath)
             );
             if (legacyName !== this._name) {
               localFile = findFile(
@@ -2190,7 +2190,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
           }
           executableFile = localFile || executableFile;
         }
-        launchWithNode = sourceExt.includes(path5.extname(executableFile));
+        launchWithNode = sourceExt.includes(path6.extname(executableFile));
         let proc;
         if (process2.platform !== "win32") {
           if (launchWithNode) {
@@ -3037,7 +3037,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
        * @return {Command}
        */
       nameFromFilename(filename) {
-        this._name = path5.basename(filename, path5.extname(filename));
+        this._name = path6.basename(filename, path6.extname(filename));
         return this;
       }
       /**
@@ -3051,9 +3051,9 @@ Expecting one of '${allowedValues.join("', '")}'`);
        * @param {string} [path]
        * @return {(string|null|Command)}
        */
-      executableDir(path6) {
-        if (path6 === void 0) return this._executableDir;
-        this._executableDir = path6;
+      executableDir(path7) {
+        if (path7 === void 0) return this._executableDir;
+        this._executableDir = path7;
         return this;
       }
       /**
@@ -3402,17 +3402,17 @@ var require_visit = __commonJS({
     visit.BREAK = BREAK;
     visit.SKIP = SKIP;
     visit.REMOVE = REMOVE;
-    function visit_(key, node, visitor, path5) {
-      const ctrl = callVisitor(key, node, visitor, path5);
+    function visit_(key, node, visitor, path6) {
+      const ctrl = callVisitor(key, node, visitor, path6);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path5, ctrl);
-        return visit_(key, ctrl, visitor, path5);
+        replaceNode(key, path6, ctrl);
+        return visit_(key, ctrl, visitor, path6);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node)) {
-          path5 = Object.freeze(path5.concat(node));
+          path6 = Object.freeze(path6.concat(node));
           for (let i = 0; i < node.items.length; ++i) {
-            const ci = visit_(i, node.items[i], visitor, path5);
+            const ci = visit_(i, node.items[i], visitor, path6);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -3423,13 +3423,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node)) {
-          path5 = Object.freeze(path5.concat(node));
-          const ck = visit_("key", node.key, visitor, path5);
+          path6 = Object.freeze(path6.concat(node));
+          const ck = visit_("key", node.key, visitor, path6);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node.key = null;
-          const cv = visit_("value", node.value, visitor, path5);
+          const cv = visit_("value", node.value, visitor, path6);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -3450,17 +3450,17 @@ var require_visit = __commonJS({
     visitAsync.BREAK = BREAK;
     visitAsync.SKIP = SKIP;
     visitAsync.REMOVE = REMOVE;
-    async function visitAsync_(key, node, visitor, path5) {
-      const ctrl = await callVisitor(key, node, visitor, path5);
+    async function visitAsync_(key, node, visitor, path6) {
+      const ctrl = await callVisitor(key, node, visitor, path6);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path5, ctrl);
-        return visitAsync_(key, ctrl, visitor, path5);
+        replaceNode(key, path6, ctrl);
+        return visitAsync_(key, ctrl, visitor, path6);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node)) {
-          path5 = Object.freeze(path5.concat(node));
+          path6 = Object.freeze(path6.concat(node));
           for (let i = 0; i < node.items.length; ++i) {
-            const ci = await visitAsync_(i, node.items[i], visitor, path5);
+            const ci = await visitAsync_(i, node.items[i], visitor, path6);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -3471,13 +3471,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node)) {
-          path5 = Object.freeze(path5.concat(node));
-          const ck = await visitAsync_("key", node.key, visitor, path5);
+          path6 = Object.freeze(path6.concat(node));
+          const ck = await visitAsync_("key", node.key, visitor, path6);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node.key = null;
-          const cv = await visitAsync_("value", node.value, visitor, path5);
+          const cv = await visitAsync_("value", node.value, visitor, path6);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -3504,23 +3504,23 @@ var require_visit = __commonJS({
       }
       return visitor;
     }
-    function callVisitor(key, node, visitor, path5) {
+    function callVisitor(key, node, visitor, path6) {
       if (typeof visitor === "function")
-        return visitor(key, node, path5);
+        return visitor(key, node, path6);
       if (identity.isMap(node))
-        return visitor.Map?.(key, node, path5);
+        return visitor.Map?.(key, node, path6);
       if (identity.isSeq(node))
-        return visitor.Seq?.(key, node, path5);
+        return visitor.Seq?.(key, node, path6);
       if (identity.isPair(node))
-        return visitor.Pair?.(key, node, path5);
+        return visitor.Pair?.(key, node, path6);
       if (identity.isScalar(node))
-        return visitor.Scalar?.(key, node, path5);
+        return visitor.Scalar?.(key, node, path6);
       if (identity.isAlias(node))
-        return visitor.Alias?.(key, node, path5);
+        return visitor.Alias?.(key, node, path6);
       return void 0;
     }
-    function replaceNode(key, path5, node) {
-      const parent = path5[path5.length - 1];
+    function replaceNode(key, path6, node) {
+      const parent = path6[path6.length - 1];
       if (identity.isCollection(parent)) {
         parent.items[key] = node;
       } else if (identity.isPair(parent)) {
@@ -4118,10 +4118,10 @@ var require_Collection = __commonJS({
     var createNode = require_createNode();
     var identity = require_identity();
     var Node = require_Node();
-    function collectionFromPath(schema, path5, value) {
+    function collectionFromPath(schema, path6, value) {
       let v = value;
-      for (let i = path5.length - 1; i >= 0; --i) {
-        const k = path5[i];
+      for (let i = path6.length - 1; i >= 0; --i) {
+        const k = path6[i];
         if (typeof k === "number" && Number.isInteger(k) && k >= 0) {
           const a = [];
           a[k] = v;
@@ -4140,7 +4140,7 @@ var require_Collection = __commonJS({
         sourceObjects: /* @__PURE__ */ new Map()
       });
     }
-    var isEmptyPath = (path5) => path5 == null || typeof path5 === "object" && !!path5[Symbol.iterator]().next().done;
+    var isEmptyPath = (path6) => path6 == null || typeof path6 === "object" && !!path6[Symbol.iterator]().next().done;
     var Collection = class extends Node.NodeBase {
       constructor(type, schema) {
         super(type);
@@ -4170,11 +4170,11 @@ var require_Collection = __commonJS({
        * be a Pair instance or a `{ key, value }` object, which may not have a key
        * that already exists in the map.
        */
-      addIn(path5, value) {
-        if (isEmptyPath(path5))
+      addIn(path6, value) {
+        if (isEmptyPath(path6))
           this.add(value);
         else {
-          const [key, ...rest] = path5;
+          const [key, ...rest] = path6;
           const node = this.get(key, true);
           if (identity.isCollection(node))
             node.addIn(rest, value);
@@ -4188,8 +4188,8 @@ var require_Collection = __commonJS({
        * Removes a value from the collection.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path5) {
-        const [key, ...rest] = path5;
+      deleteIn(path6) {
+        const [key, ...rest] = path6;
         if (rest.length === 0)
           return this.delete(key);
         const node = this.get(key, true);
@@ -4203,8 +4203,8 @@ var require_Collection = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path5, keepScalar) {
-        const [key, ...rest] = path5;
+      getIn(path6, keepScalar) {
+        const [key, ...rest] = path6;
         const node = this.get(key, true);
         if (rest.length === 0)
           return !keepScalar && identity.isScalar(node) ? node.value : node;
@@ -4222,8 +4222,8 @@ var require_Collection = __commonJS({
       /**
        * Checks if the collection includes a value with the key `key`.
        */
-      hasIn(path5) {
-        const [key, ...rest] = path5;
+      hasIn(path6) {
+        const [key, ...rest] = path6;
         if (rest.length === 0)
           return this.has(key);
         const node = this.get(key, true);
@@ -4233,8 +4233,8 @@ var require_Collection = __commonJS({
        * Sets a value in this collection. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path5, value) {
-        const [key, ...rest] = path5;
+      setIn(path6, value) {
+        const [key, ...rest] = path6;
         if (rest.length === 0) {
           this.set(key, value);
         } else {
@@ -6738,9 +6738,9 @@ var require_Document = __commonJS({
           this.contents.add(value);
       }
       /** Adds a value to the document. */
-      addIn(path5, value) {
+      addIn(path6, value) {
         if (assertCollection(this.contents))
-          this.contents.addIn(path5, value);
+          this.contents.addIn(path6, value);
       }
       /**
        * Create a new `Alias` node, ensuring that the target `node` has the required anchor.
@@ -6815,14 +6815,14 @@ var require_Document = __commonJS({
        * Removes a value from the document.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path5) {
-        if (Collection.isEmptyPath(path5)) {
+      deleteIn(path6) {
+        if (Collection.isEmptyPath(path6)) {
           if (this.contents == null)
             return false;
           this.contents = null;
           return true;
         }
-        return assertCollection(this.contents) ? this.contents.deleteIn(path5) : false;
+        return assertCollection(this.contents) ? this.contents.deleteIn(path6) : false;
       }
       /**
        * Returns item at `key`, or `undefined` if not found. By default unwraps
@@ -6837,10 +6837,10 @@ var require_Document = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path5, keepScalar) {
-        if (Collection.isEmptyPath(path5))
+      getIn(path6, keepScalar) {
+        if (Collection.isEmptyPath(path6))
           return !keepScalar && identity.isScalar(this.contents) ? this.contents.value : this.contents;
-        return identity.isCollection(this.contents) ? this.contents.getIn(path5, keepScalar) : void 0;
+        return identity.isCollection(this.contents) ? this.contents.getIn(path6, keepScalar) : void 0;
       }
       /**
        * Checks if the document includes a value with the key `key`.
@@ -6851,10 +6851,10 @@ var require_Document = __commonJS({
       /**
        * Checks if the document includes a value at `path`.
        */
-      hasIn(path5) {
-        if (Collection.isEmptyPath(path5))
+      hasIn(path6) {
+        if (Collection.isEmptyPath(path6))
           return this.contents !== void 0;
-        return identity.isCollection(this.contents) ? this.contents.hasIn(path5) : false;
+        return identity.isCollection(this.contents) ? this.contents.hasIn(path6) : false;
       }
       /**
        * Sets a value in this document. For `!!set`, `value` needs to be a
@@ -6871,13 +6871,13 @@ var require_Document = __commonJS({
        * Sets a value in this document. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path5, value) {
-        if (Collection.isEmptyPath(path5)) {
+      setIn(path6, value) {
+        if (Collection.isEmptyPath(path6)) {
           this.contents = value;
         } else if (this.contents == null) {
-          this.contents = Collection.collectionFromPath(this.schema, Array.from(path5), value);
+          this.contents = Collection.collectionFromPath(this.schema, Array.from(path6), value);
         } else if (assertCollection(this.contents)) {
-          this.contents.setIn(path5, value);
+          this.contents.setIn(path6, value);
         }
       }
       /**
@@ -8832,9 +8832,9 @@ var require_cst_visit = __commonJS({
     visit.BREAK = BREAK;
     visit.SKIP = SKIP;
     visit.REMOVE = REMOVE;
-    visit.itemAtPath = (cst, path5) => {
+    visit.itemAtPath = (cst, path6) => {
       let item = cst;
-      for (const [field, index] of path5) {
+      for (const [field, index] of path6) {
         const tok = item?.[field];
         if (tok && "items" in tok) {
           item = tok.items[index];
@@ -8843,23 +8843,23 @@ var require_cst_visit = __commonJS({
       }
       return item;
     };
-    visit.parentCollection = (cst, path5) => {
-      const parent = visit.itemAtPath(cst, path5.slice(0, -1));
-      const field = path5[path5.length - 1][0];
+    visit.parentCollection = (cst, path6) => {
+      const parent = visit.itemAtPath(cst, path6.slice(0, -1));
+      const field = path6[path6.length - 1][0];
       const coll = parent?.[field];
       if (coll && "items" in coll)
         return coll;
       throw new Error("Parent collection not found");
     };
-    function _visit(path5, item, visitor) {
-      let ctrl = visitor(item, path5);
+    function _visit(path6, item, visitor) {
+      let ctrl = visitor(item, path6);
       if (typeof ctrl === "symbol")
         return ctrl;
       for (const field of ["key", "value"]) {
         const token = item[field];
         if (token && "items" in token) {
           for (let i = 0; i < token.items.length; ++i) {
-            const ci = _visit(Object.freeze(path5.concat([[field, i]])), token.items[i], visitor);
+            const ci = _visit(Object.freeze(path6.concat([[field, i]])), token.items[i], visitor);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -8870,10 +8870,10 @@ var require_cst_visit = __commonJS({
             }
           }
           if (typeof ctrl === "function" && field === "key")
-            ctrl = ctrl(item, path5);
+            ctrl = ctrl(item, path6);
         }
       }
-      return typeof ctrl === "function" ? ctrl(item, path5) : ctrl;
+      return typeof ctrl === "function" ? ctrl(item, path6) : ctrl;
     }
     exports.visit = visit;
   }
@@ -10158,14 +10158,14 @@ var require_parser = __commonJS({
             case "scalar":
             case "single-quoted-scalar":
             case "double-quoted-scalar": {
-              const fs7 = this.flowScalar(this.type);
+              const fs8 = this.flowScalar(this.type);
               if (atNextItem || it.value) {
-                map.items.push({ start, key: fs7, sep: [] });
+                map.items.push({ start, key: fs8, sep: [] });
                 this.onKeyLine = true;
               } else if (it.sep) {
-                this.stack.push(fs7);
+                this.stack.push(fs8);
               } else {
-                Object.assign(it, { key: fs7, sep: [] });
+                Object.assign(it, { key: fs8, sep: [] });
                 this.onKeyLine = true;
               }
               return;
@@ -10283,13 +10283,13 @@ var require_parser = __commonJS({
             case "scalar":
             case "single-quoted-scalar":
             case "double-quoted-scalar": {
-              const fs7 = this.flowScalar(this.type);
+              const fs8 = this.flowScalar(this.type);
               if (!it || it.value)
-                fc.items.push({ start: [], key: fs7, sep: [] });
+                fc.items.push({ start: [], key: fs8, sep: [] });
               else if (it.sep)
-                this.stack.push(fs7);
+                this.stack.push(fs8);
               else
-                Object.assign(it, { key: fs7, sep: [] });
+                Object.assign(it, { key: fs8, sep: [] });
               return;
             }
             case "flow-map-end":
@@ -10598,8 +10598,8 @@ var require_dist = __commonJS({
 });
 
 // src/index.ts
-import fs6 from "node:fs";
-import os4 from "node:os";
+import fs7 from "node:fs";
+import os5 from "node:os";
 import tls from "node:tls";
 
 // ../../node_modules/.pnpm/commander@13.1.0/node_modules/commander/esm.mjs
@@ -10708,247 +10708,9 @@ function setUserConfigValue(key, value, customHome) {
 }
 
 // ../core/dist/credentials.js
-import { execFileSync } from "node:child_process";
-import fs2 from "node:fs";
-import path2 from "node:path";
-var KEYCHAIN_SERVICE = "space.nexway.cli";
-var KEYCHAIN_ACCOUNT = "default-device-token";
-var CredentialStore = class {
-  homeDir;
-  filePath;
-  useFileOnly;
-  constructor(customHome) {
-    this.homeDir = getNexwayHomeDir(customHome);
-    this.filePath = path2.join(this.homeDir, "credentials.json");
-    this.useFileOnly = Boolean(customHome) || Boolean(process.env.NEXWAY_HOME) || process.env.NEXWAY_CREDENTIAL_BACKEND === "file" || process.platform !== "darwin";
-  }
-  save(creds) {
-    if (!this.useFileOnly && process.platform === "darwin") {
-      try {
-        const payload = JSON.stringify(creds);
-        execFileSync("security", [
-          "add-generic-password",
-          "-U",
-          "-s",
-          KEYCHAIN_SERVICE,
-          "-a",
-          KEYCHAIN_ACCOUNT,
-          "-w",
-          payload
-        ], { stdio: "ignore", timeout: 3e3 });
-        return { backend: "keychain" };
-      } catch {
-      }
-    }
-    fs2.mkdirSync(this.homeDir, { recursive: true, mode: 448 });
-    fs2.chmodSync(this.homeDir, 448);
-    fs2.writeFileSync(this.filePath, JSON.stringify(creds, null, 2) + "\n", { mode: 384 });
-    fs2.chmodSync(this.filePath, 384);
-    return {
-      backend: "file",
-      warning: `Stored device credential in owner-only file (${this.filePath}, mode 0600)`
-    };
-  }
-  load() {
-    if (!this.useFileOnly && process.platform === "darwin") {
-      try {
-        const raw = execFileSync("security", ["find-generic-password", "-s", KEYCHAIN_SERVICE, "-a", KEYCHAIN_ACCOUNT, "-w"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 3e3 }).trim();
-        if (raw) {
-          return JSON.parse(raw);
-        }
-      } catch {
-      }
-    }
-    if (!fs2.existsSync(this.filePath)) {
-      return null;
-    }
-    try {
-      return JSON.parse(fs2.readFileSync(this.filePath, "utf8"));
-    } catch {
-      return null;
-    }
-  }
-  clear() {
-    if (!this.useFileOnly && process.platform === "darwin") {
-      try {
-        execFileSync("security", ["delete-generic-password", "-s", KEYCHAIN_SERVICE, "-a", KEYCHAIN_ACCOUNT], { stdio: "ignore", timeout: 3e3 });
-      } catch {
-      }
-    }
-    if (fs2.existsSync(this.filePath)) {
-      fs2.unlinkSync(this.filePath);
-    }
-  }
-};
-
-// ../core/dist/api-client.js
-import crypto from "node:crypto";
-import fs3 from "node:fs";
-import https from "node:https";
-var NexwayApiError = class extends Error {
-  statusCode;
-  code;
-  requestId;
-  constructor(statusCode, code, message, requestId) {
-    super(message);
-    this.statusCode = statusCode;
-    this.code = code;
-    this.requestId = requestId;
-    this.name = "NexwayApiError";
-  }
-};
-var NexwayApiClient = class {
-  options;
-  baseUrl;
-  ca;
-  constructor(options) {
-    this.options = options;
-    const parsed = new URL(options.apiUrl);
-    if (parsed.protocol !== "https:") {
-      throw new Error(`Refusing insecure API URL "${options.apiUrl}"; HTTPS is mandatory`);
-    }
-    this.baseUrl = parsed;
-    if (options.caCertPath) {
-      this.ca = fs3.readFileSync(options.caCertPath);
-    }
-  }
-  async request(method, reqPath, body, extraHeaders) {
-    const payload = body !== void 0 ? JSON.stringify(body) : void 0;
-    const headers = {
-      Host: this.baseUrl.hostname,
-      Accept: "application/json",
-      ...extraHeaders
-    };
-    if (this.options.deviceToken) {
-      headers.Authorization = `Bearer ${this.options.deviceToken}`;
-    }
-    if (payload !== void 0) {
-      headers["Content-Type"] = "application/json";
-      headers["Content-Length"] = String(Buffer.byteLength(payload));
-    }
-    const host = this.options.connectAddress ?? this.baseUrl.hostname;
-    const port = this.baseUrl.port ? Number.parseInt(this.baseUrl.port, 10) : 443;
-    return new Promise((resolve, reject) => {
-      const req = https.request({
-        host,
-        port,
-        path: reqPath,
-        method,
-        headers,
-        servername: this.baseUrl.hostname,
-        rejectUnauthorized: true,
-        // NEVER disable TLS verification
-        ca: this.ca,
-        timeout: this.options.timeoutMs ?? 15e3
-      }, (res) => {
-        const chunks = [];
-        res.on("data", (c) => chunks.push(c));
-        res.on("end", () => {
-          const rawText = Buffer.concat(chunks).toString("utf8");
-          const status = res.statusCode ?? 0;
-          if (status >= 200 && status < 300) {
-            if (status === 204 || !rawText) {
-              resolve(void 0);
-              return;
-            }
-            try {
-              resolve(JSON.parse(rawText));
-            } catch {
-              reject(new NexwayApiError(status, "INVALID_RESPONSE", "Malformed JSON from API"));
-            }
-            return;
-          }
-          try {
-            const errBody = JSON.parse(rawText);
-            if (errBody.error) {
-              reject(new NexwayApiError(status, errBody.error.code, errBody.error.message, errBody.error.requestId));
-              return;
-            }
-          } catch {
-          }
-          reject(new NexwayApiError(status, "HTTP_ERROR", `API returned HTTP ${status}`));
-        });
-      });
-      req.on("timeout", () => {
-        req.destroy(new Error("API request timed out"));
-      });
-      req.on("error", (err2) => {
-        reject(err2);
-      });
-      if (payload !== void 0) {
-        req.write(payload);
-      }
-      req.end();
-    });
-  }
-  async healthz() {
-    return this.request("GET", "/healthz");
-  }
-  async exchangeEnrollment(enrollmentToken, deviceLabel) {
-    return this.request("POST", "/v1/auth/exchange", {
-      enrollmentToken,
-      deviceLabel
-    });
-  }
-  async getMe() {
-    return this.request("GET", "/v1/me");
-  }
-  async logout() {
-    await this.request("POST", "/v1/auth/logout");
-  }
-  async createTunnel(input, idempotencyKey = `idk_${crypto.randomBytes(16).toString("hex")}`) {
-    return this.request("POST", "/v1/tunnels", input, {
-      "Idempotency-Key": idempotencyKey
-    });
-  }
-  async listTunnels(params) {
-    const qs = new URLSearchParams();
-    if (params?.scope)
-      qs.set("scope", params.scope);
-    if (params?.state)
-      qs.set("state", params.state);
-    if (params?.cursor)
-      qs.set("cursor", params.cursor);
-    if (params?.limit)
-      qs.set("limit", String(params.limit));
-    const suffix = qs.toString() ? `?${qs.toString()}` : "";
-    return this.request("GET", `/v1/tunnels${suffix}`);
-  }
-  async getTunnel(id) {
-    return this.request("GET", `/v1/tunnels/${encodeURIComponent(id)}`);
-  }
-  async stopTunnel(id) {
-    await this.request("POST", `/v1/tunnels/${encodeURIComponent(id)}/stop`);
-  }
-  async stopAllTunnels() {
-    return this.request("POST", "/v1/tunnels/stop-all");
-  }
-};
-
-// ../core/dist/preflight.js
-import net from "node:net";
-async function checkLocalPortListening(port, timeoutMs = 1500) {
-  return new Promise((resolve) => {
-    const socket = net.connect({ host: "127.0.0.1", port });
-    const timer = setTimeout(() => {
-      socket.destroy();
-      resolve(false);
-    }, timeoutMs);
-    socket.once("connect", () => {
-      clearTimeout(timer);
-      socket.destroy();
-      resolve(true);
-    });
-    socket.once("error", () => {
-      clearTimeout(timer);
-      socket.destroy();
-      resolve(false);
-    });
-  });
-}
-
-// ../core/dist/orchestrator.js
-import { EventEmitter as EventEmitter2 } from "node:events";
+import { execFileSync as execFileSync4 } from "node:child_process";
+import fs5 from "node:fs";
+import path5 from "node:path";
 
 // ../shared/dist/constants.js
 var PINNED_FRP_VERSION = "0.72.1";
@@ -10981,6 +10743,7 @@ var RESERVED_LABELS = [
 ];
 var RESERVED_LABEL_SET = new Set(RESERVED_LABELS);
 var USER_ROLES = ["admin", "developer"];
+var DOMAIN_KINDS = ["reserved", "random", "system"];
 var POLICY_DEFAULTS = {
   perUserActiveTunnels: 5,
   globalActiveTunnels: 100,
@@ -11378,8 +11141,8 @@ function getErrorMap() {
   return overrideErrorMap;
 }
 var makeIssue = (params) => {
-  const { data, path: path5, errorMaps, issueData } = params;
-  const fullPath = [...path5, ...issueData.path || []];
+  const { data, path: path6, errorMaps, issueData } = params;
+  const fullPath = [...path6, ...issueData.path || []];
   const fullIssue = {
     ...issueData,
     path: fullPath
@@ -11504,11 +11267,11 @@ var errorUtil;
 var _ZodEnum_cache;
 var _ZodNativeEnum_cache;
 var ParseInputLazyPath = class {
-  constructor(parent, value, path5, key) {
+  constructor(parent, value, path6, key) {
     this._cachedPath = [];
     this.parent = parent;
     this.data = value;
-    this._path = path5;
+    this._path = path6;
     this._key = key;
   }
   get path() {
@@ -15383,6 +15146,7 @@ var CreateTunnelResponseSchema = z.object({
 var SafeTunnelSummarySchema = z.object({
   id: z.string(),
   ownerId: z.string(),
+  ownerEmail: z.string().email().optional(),
   deviceId: z.string(),
   label: z.string(),
   host: z.string(),
@@ -15429,6 +15193,124 @@ var AdminPatchUserRequestSchema = z.object({
   enabled: z.boolean().optional(),
   role: z.enum(USER_ROLES).optional()
 }).strict().refine((v) => v.enabled !== void 0 || v.role !== void 0, "At least one field required");
+var DEVICE_STATUSES = ["active", "revoked", "expired"];
+var SafeDeviceSummarySchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  ownerEmail: z.string().email().optional(),
+  label: z.string(),
+  tokenPrefix: z.string(),
+  issuedAt: z.string(),
+  expiresAt: z.string(),
+  revokedAt: z.string().nullable(),
+  lastSeenAt: z.string(),
+  status: z.enum(DEVICE_STATUSES)
+});
+var DeviceListResponseSchema = z.object({
+  items: z.array(SafeDeviceSummarySchema),
+  nextCursor: z.string().nullable()
+});
+var SafeDomainSummarySchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  host: z.string(),
+  ownerId: z.string().nullable(),
+  ownerEmail: z.string().email().nullable().optional(),
+  kind: z.enum(DOMAIN_KINDS),
+  generation: z.number().int().min(0),
+  currentTunnelId: z.string().nullable(),
+  quarantineUntil: z.string().nullable(),
+  priorProxyAbsentAt: z.string().nullable(),
+  tombstone: z.boolean(),
+  releasable: z.boolean(),
+  createdAt: z.string(),
+  updatedAt: z.string()
+});
+var DomainListResponseSchema = z.object({
+  items: z.array(SafeDomainSummarySchema),
+  nextCursor: z.string().nullable()
+});
+var AdminUserSummarySchema = z.object({
+  id: z.string(),
+  email: z.string().email(),
+  role: z.enum(USER_ROLES),
+  enabled: z.boolean(),
+  activeDeviceCount: z.number().int().min(0),
+  activeTunnelCount: z.number().int().min(0),
+  createdAt: z.string(),
+  updatedAt: z.string()
+});
+var AdminUserListResponseSchema = z.object({
+  items: z.array(AdminUserSummarySchema),
+  nextCursor: z.string().nullable()
+});
+var AdminReenrollResponseSchema = z.object({
+  userId: z.string(),
+  email: z.string().email(),
+  enrollmentToken: z.string(),
+  expiresAt: z.string()
+});
+var AUDIT_RESULTS = ["success", "denied", "error"];
+var SafeAuditLogEntrySchema = z.object({
+  id: z.string(),
+  actorId: z.string().nullable(),
+  actorEmail: z.string().email().nullable().optional(),
+  deviceId: z.string().nullable(),
+  action: z.string(),
+  targetType: z.string(),
+  targetId: z.string(),
+  result: z.enum(AUDIT_RESULTS),
+  requestId: z.string(),
+  createdAt: z.string(),
+  details: z.record(z.string(), z.unknown())
+});
+var AuditLogListResponseSchema = z.object({
+  items: z.array(SafeAuditLogEntrySchema),
+  nextCursor: z.string().nullable()
+});
+var PolicySettingsSchema = z.object({
+  perUserActiveTunnels: z.number().int().min(1).max(100),
+  globalActiveTunnels: z.number().int().min(1).max(1e4),
+  defaultTtlSeconds: z.number().int().min(POLICY_DEFAULTS.minTtlSeconds).max(604800),
+  maxTtlSeconds: z.number().int().min(POLICY_DEFAULTS.minTtlSeconds).max(604800),
+  labelCooldownSeconds: z.number().int().min(0).max(86400),
+  sameOwnerCooldownSeconds: z.number().int().min(0).max(86400),
+  version: z.number().int().min(1),
+  updatedAt: z.string()
+});
+var AdminPatchSettingsRequestSchema = z.object({
+  perUserActiveTunnels: z.number().int().min(1).max(100).optional(),
+  globalActiveTunnels: z.number().int().min(1).max(1e4).optional(),
+  defaultTtlSeconds: z.number().int().min(POLICY_DEFAULTS.minTtlSeconds).max(604800).optional(),
+  maxTtlSeconds: z.number().int().min(POLICY_DEFAULTS.minTtlSeconds).max(604800).optional(),
+  labelCooldownSeconds: z.number().int().min(0).max(86400).optional(),
+  sameOwnerCooldownSeconds: z.number().int().min(0).max(86400).optional()
+}).strict().refine((v) => v.perUserActiveTunnels !== void 0 || v.globalActiveTunnels !== void 0 || v.defaultTtlSeconds !== void 0 || v.maxTtlSeconds !== void 0 || v.labelCooldownSeconds !== void 0 || v.sameOwnerCooldownSeconds !== void 0, "At least one policy field is required");
+var OverviewResponseSchema = z.object({
+  domain: z.string(),
+  publicPort: z.number().int(),
+  frpVersion: z.string(),
+  role: z.enum(USER_ROLES),
+  personal: z.object({
+    activeTunnels: z.number().int().min(0),
+    allocatedQuota: z.number().int().min(0),
+    maxUserTunnels: z.number().int().min(1),
+    activeDevices: z.number().int().min(0),
+    reservedDomains: z.number().int().min(0)
+  }),
+  team: z.object({
+    activeTunnels: z.number().int().min(0),
+    globalAllocatedQuota: z.number().int().min(0),
+    maxTotalTunnels: z.number().int().min(1),
+    totalUsers: z.number().int().min(0),
+    enabledUsers: z.number().int().min(0),
+    activeDevices: z.number().int().min(0),
+    reservedDomains: z.number().int().min(0),
+    quarantinedDomains: z.number().int().min(0),
+    auditEvents24h: z.number().int().min(0)
+  }).optional(),
+  policy: PolicySettingsSchema
+});
 var FrpPluginUserInfoSchema = z.object({
   user: z.string(),
   metas: z.record(z.string(), z.string()).optional().nullable(),
@@ -15521,6 +15403,187 @@ var FrpHttpProxyStatusResponseSchema = z.object({
   proxies: z.array(FrpHttpProxyStatusItemSchema)
 });
 
+// ../shared/dist/saas-auth.js
+var ORG_ROLES = ["owner", "admin", "developer", "viewer"];
+var ORG_PLANS = ["free", "pro", "team", "enterprise"];
+var ORG_MFA_POLICIES = ["optional", "required_admins", "required_all"];
+var ORG_PASSKEY_POLICIES = [
+  "allowed",
+  "required_or_mfa",
+  "required_passkey_only"
+];
+var ORG_AUTH_METHODS = [
+  "google",
+  "github",
+  "password",
+  "sso",
+  "passkey",
+  "cli_token"
+];
+var OrgSsoConfigSchema = z.object({
+  enabled: z.boolean(),
+  providerName: z.string().trim().min(1).max(80).optional(),
+  issuerUrl: z.string().url().optional(),
+  clientId: z.string().trim().min(1).max(200).optional(),
+  hasClientSecret: z.boolean().optional(),
+  verifiedDomains: z.array(z.string().trim().toLowerCase()).max(20).default([])
+});
+var OrgSecurityPolicySchema = z.object({
+  mfaPolicy: z.enum(ORG_MFA_POLICIES).default("optional"),
+  passkeyPolicy: z.enum(ORG_PASSKEY_POLICIES).default("allowed"),
+  allowedAuthMethods: z.array(z.enum(ORG_AUTH_METHODS)).min(1).default(["google", "github", "password", "passkey", "cli_token"]),
+  sessionMaxHours: z.number().int().min(1).max(720).default(720)
+});
+var UpdateOrgSecurityPolicyRequestSchema = z.object({
+  mfaPolicy: z.enum(ORG_MFA_POLICIES).optional(),
+  passkeyPolicy: z.enum(ORG_PASSKEY_POLICIES).optional(),
+  allowedAuthMethods: z.array(z.enum(ORG_AUTH_METHODS)).min(1).optional(),
+  sessionMaxHours: z.number().int().min(1).max(720).optional(),
+  sso: z.object({
+    enabled: z.boolean(),
+    providerName: z.string().trim().min(1).max(80).optional(),
+    issuerUrl: z.string().url().optional(),
+    clientId: z.string().trim().min(1).max(200).optional(),
+    clientSecret: z.string().min(8).max(512).optional(),
+    verifiedDomains: z.array(z.string().trim().toLowerCase()).max(20).optional()
+  }).optional()
+}).strict();
+var OrganizationSummarySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  slug: z.string(),
+  plan: z.enum(ORG_PLANS),
+  isPersonalDefault: z.boolean(),
+  role: z.enum(ORG_ROLES),
+  securityPolicy: OrgSecurityPolicySchema,
+  sso: OrgSsoConfigSchema.optional(),
+  createdAt: z.string()
+});
+var CreateOrganizationRequestSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  slug: z.string().trim().toLowerCase().regex(/^[a-z0-9][a-z0-9-]{1,46}[a-z0-9]$/, "Slug must be 3-48 lowercase alphanumeric chars/hyphens").optional()
+}).strict();
+var UpdateOrganizationRequestSchema = z.object({
+  name: z.string().trim().min(2).max(80).optional(),
+  slug: z.string().trim().toLowerCase().regex(/^[a-z0-9][a-z0-9-]{1,46}[a-z0-9]$/, "Slug must be 3-48 lowercase alphanumeric chars/hyphens").optional()
+}).strict();
+var CreateOrgInviteRequestSchema = z.object({
+  email: z.string().trim().email().max(254),
+  role: z.enum(ORG_ROLES)
+}).strict();
+var PasswordSignupRequestSchema = z.object({
+  email: z.string().trim().email().max(254),
+  password: z.string().min(10, "Password must be at least 10 characters").max(128),
+  name: z.string().trim().min(1).max(80),
+  orgName: z.string().trim().min(2).max(80).optional()
+}).strict();
+var PasswordLoginRequestSchema = z.object({
+  email: z.string().trim().email().max(254),
+  password: z.string().min(1).max(128)
+}).strict();
+var OAuthExchangeInternalRequestSchema = z.object({
+  provider: z.string().min(2).max(64),
+  providerAccountId: z.string().min(1).max(256),
+  email: z.string().trim().email().max(254),
+  name: z.string().trim().max(120).optional(),
+  avatarUrl: z.string().url().max(512).optional(),
+  emailVerified: z.boolean().default(true)
+}).strict();
+var SafePasskeySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  deviceType: z.string(),
+  backedUp: z.boolean(),
+  createdAt: z.string(),
+  lastUsedAt: z.string().nullable()
+});
+var MfaVerifyRequestSchema = z.object({
+  method: z.enum(["totp", "recovery_code"]),
+  code: z.string().trim().min(6).max(64)
+}).strict();
+var SecurityProfileResponseSchema = z.object({
+  totpEnabled: z.boolean(),
+  recoveryCodesRemaining: z.number().int().min(0),
+  passkeys: z.array(SafePasskeySchema),
+  linkedProviders: z.array(z.object({
+    provider: z.string(),
+    email: z.string(),
+    createdAt: z.string()
+  })),
+  hasPassword: z.boolean(),
+  emailVerified: z.boolean()
+});
+
+// ../shared/dist/saas-platform.js
+var TOKEN_SCOPES = [
+  "tunnels:read",
+  "tunnels:write",
+  "domains:read",
+  "domains:write",
+  "devices:read",
+  "devices:write",
+  "traffic:read",
+  "policies:write",
+  "org:admin"
+];
+var CreateScopedTokenRequestSchema = z.object({
+  label: z.string().trim().min(2).max(120),
+  preset: z.enum(["full", "read_only", "custom"]).default("full"),
+  scopes: z.array(z.enum(TOKEN_SCOPES)).optional(),
+  expiresInDays: z.number().int().min(1).max(3650).nullable().default(90),
+  serviceUserId: z.string().regex(/^[a-f0-9]{24}$/i).optional()
+}).strict();
+var CreateServiceUserRequestSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  description: z.string().trim().max(240).optional()
+}).strict();
+var CreateCustomDomainRequestSchema = z.object({
+  hostname: z.string().trim().toLowerCase().regex(/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/, "Must be a valid fully qualified domain name (e.g. api.example.com)").max(253),
+  description: z.string().trim().max(160).optional()
+}).strict();
+var IngestTrafficEventRequestSchema = z.object({
+  host: z.string().trim().min(1).max(255),
+  method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]),
+  path: z.string().trim().min(1).max(1024),
+  status: z.number().int().min(100).max(599),
+  durationMs: z.number().min(0).max(6e5),
+  clientIp: z.string().trim().max(64).default("127.0.0.1"),
+  protocol: z.enum(["https", "wss", "sse", "tcp"]).default("https"),
+  edgeVerdict: z.enum(["allowed", "blocked_policy", "blocked_revoked"]).default("allowed"),
+  requestHeaders: z.record(z.string(), z.string()).optional()
+}).strict();
+var WEBHOOK_PROVIDERS = ["stripe", "github", "slack", "shopify", "custom_hmac"];
+var CreateEdgePolicyRequestSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  type: z.enum(["ip_cidr", "verify_webhook"]),
+  enabled: z.boolean().default(true),
+  targetHost: z.string().trim().max(255).optional(),
+  ipAction: z.enum(["allow", "deny"]).optional(),
+  cidrs: z.array(z.string().trim().min(7).max(64)).max(50).optional(),
+  webhookProvider: z.enum(WEBHOOK_PROVIDERS).optional(),
+  webhookSecret: z.string().min(6).max(256).optional(),
+  webhookHeader: z.string().trim().max(120).optional()
+}).strict();
+var NOTIFICATION_AREAS = [
+  "security",
+  "billing",
+  "domains",
+  "tunnels",
+  "integrations"
+];
+var UpdateNotificationConfigRequestSchema = z.object({
+  channels: z.record(z.enum(NOTIFICATION_AREAS), z.object({
+    email: z.boolean(),
+    slack: z.boolean()
+  })).optional(),
+  recipientEmails: z.array(z.string().trim().email()).max(10).optional(),
+  slackWebhookUrl: z.string().url().max(512).or(z.literal("")).optional()
+}).strict();
+var UpdateBillingPlanRequestSchema = z.object({
+  plan: z.enum(["free", "pro", "team", "enterprise"]),
+  addons: z.array(z.enum(["sso_rbac", "traffic_90d", "dedicated_ip"])).optional()
+}).strict();
+
 // ../engine/dist/manifest.js
 var ENGINE_MANIFEST = {
   frpVersion: PINNED_FRP_VERSION,
@@ -15558,7 +15621,7 @@ var ENGINE_MANIFEST = {
       artifactSha256: "2cd1ea94ad059d457d52a74a5346fa7807ed196187405e834f5547df20ee4394",
       binaryName: "frpc",
       archiveEntryPath: `frp_${PINNED_FRP_VERSION}_linux_amd64/frpc`,
-      qualified: false
+      qualified: true
     },
     "linux-arm64": {
       platform: "linux",
@@ -15605,11 +15668,11 @@ function resolveEngineArtifact(platform = process.platform, arch = process.arch)
 }
 
 // ../engine/dist/installer.js
-import { execFileSync as execFileSync2 } from "node:child_process";
-import crypto2 from "node:crypto";
-import fs4 from "node:fs";
+import { execFileSync } from "node:child_process";
+import crypto from "node:crypto";
+import fs2 from "node:fs";
 import os2 from "node:os";
-import path3 from "node:path";
+import path2 from "node:path";
 import zlib from "node:zlib";
 
 // ../../node_modules/.pnpm/fflate@0.8.2/node_modules/fflate/esm/index.mjs
@@ -16081,14 +16144,14 @@ function unzipSync(data, opts) {
 // ../engine/dist/installer.js
 var MAX_EXTRACTED_BYTES = 100 * 1024 * 1024;
 function sha256Buffer(buf) {
-  return crypto2.createHash("sha256").update(buf).digest("hex");
+  return crypto.createHash("sha256").update(buf).digest("hex");
 }
 function getEngineCacheDir(customBaseDir) {
-  const base = customBaseDir ?? process.env.NEXWAY_CACHE_DIR ?? path3.join(os2.homedir(), ".nexway", "engine");
+  const base = customBaseDir ?? process.env.NEXWAY_CACHE_DIR ?? path2.join(os2.homedir(), ".nexway", "engine");
   return base;
 }
 function getInstalledBinaryPath(artifact, customBaseDir) {
-  return path3.join(getEngineCacheDir(customBaseDir), ENGINE_MANIFEST.frpVersion, `${artifact.platform}-${artifact.arch}`, artifact.binaryName);
+  return path2.join(getEngineCacheDir(customBaseDir), ENGINE_MANIFEST.frpVersion, `${artifact.platform}-${artifact.arch}`, artifact.binaryName);
 }
 function extractSingleFileFromTarGz(tarGzBuf, targetEntryPath) {
   const tarBuf = zlib.gunzipSync(tarGzBuf, { maxOutputLength: MAX_EXTRACTED_BYTES });
@@ -16144,12 +16207,35 @@ function extractSingleFileFromZip(zipBuf, targetEntryPath) {
   }
   return Buffer.from(match);
 }
+function buildTempBinaryFilename(binaryName, randomHex = crypto.randomBytes(8).toString("hex")) {
+  const parsed = path2.parse(binaryName);
+  if (parsed.ext) {
+    return `${parsed.name}.${randomHex}.tmp${parsed.ext}`;
+  }
+  return `.${parsed.name}.${randomHex}.tmp`;
+}
+function formatBinaryExecutionError(binaryPath, err2, platform = process.platform) {
+  const errObj = err2;
+  const code = errObj?.code;
+  const msg = errObj instanceof Error ? errObj.message : String(err2);
+  if (platform === "win32" && (code === "EPERM" || code === "EACCES" || msg.includes("EPERM") || msg.includes("EACCES"))) {
+    const wrapped = new Error(`Unable to execute FRP binary "${binaryPath}" (${code ?? "EPERM"}). On Windows, Microsoft Defender may block unsigned fatedier/frp binaries as "PUA:Win32/FRProxy". Consider running Nexway inside WSL 2 or reviewing the block in Windows Security per your team IT policy.`);
+    wrapped.code = code ?? "EPERM";
+    return wrapped;
+  }
+  return errObj instanceof Error ? errObj : new Error(msg);
+}
 function verifyBinaryVersion(binaryPath) {
-  const out = execFileSync2(binaryPath, ["--version"], {
-    encoding: "utf8",
-    timeout: 5e3,
-    stdio: ["ignore", "pipe", "pipe"]
-  }).trim();
+  let out;
+  try {
+    out = execFileSync(binaryPath, ["--version"], {
+      encoding: "utf8",
+      timeout: 5e3,
+      stdio: ["ignore", "pipe", "pipe"]
+    }).trim();
+  } catch (err2) {
+    throw formatBinaryExecutionError(binaryPath, err2);
+  }
   if (out !== ENGINE_MANIFEST.frpVersion) {
     throw new Error(`FRP binary version mismatch: expected ${ENGINE_MANIFEST.frpVersion}, got "${out}"`);
   }
@@ -16169,7 +16255,7 @@ async function defaultDownload(url) {
 async function ensureEngineBinary(options = {}) {
   const artifact = resolveEngineArtifact(options.platform, options.arch);
   const targetPath = getInstalledBinaryPath(artifact, options.cacheDir);
-  if (fs4.existsSync(targetPath)) {
+  if (fs2.existsSync(targetPath)) {
     const version = verifyBinaryVersion(targetPath);
     return { binaryPath: targetPath, version, artifact, cached: true };
   }
@@ -16180,31 +16266,167 @@ async function ensureEngineBinary(options = {}) {
     throw new Error(`FRP artifact SHA-256 mismatch! Expected ${artifact.artifactSha256}, got ${actualSha}`);
   }
   const binaryBuf = artifact.archiveType === "tar.gz" ? extractSingleFileFromTarGz(archiveBuf, artifact.archiveEntryPath) : extractSingleFileFromZip(archiveBuf, artifact.archiveEntryPath);
-  const targetDir = path3.dirname(targetPath);
-  fs4.mkdirSync(targetDir, { recursive: true, mode: 448 });
-  const tmpPath = path3.join(targetDir, `.${artifact.binaryName}.${crypto2.randomBytes(8).toString("hex")}.tmp`);
+  const targetDir = path2.dirname(targetPath);
+  fs2.mkdirSync(targetDir, { recursive: true, mode: 448 });
+  const tmpPath = path2.join(targetDir, buildTempBinaryFilename(artifact.binaryName));
   try {
-    fs4.writeFileSync(tmpPath, binaryBuf, { mode: 448 });
-    fs4.chmodSync(tmpPath, 448);
+    fs2.writeFileSync(tmpPath, binaryBuf, { mode: 448 });
+    if (process.platform !== "win32") {
+      fs2.chmodSync(tmpPath, 448);
+    }
     const version = verifyBinaryVersion(tmpPath);
-    fs4.renameSync(tmpPath, targetPath);
+    renameWithRetry(tmpPath, targetPath);
     return { binaryPath: targetPath, version, artifact, cached: false };
   } catch (err2) {
     try {
-      if (fs4.existsSync(tmpPath))
-        fs4.unlinkSync(tmpPath);
+      fs2.rmSync(tmpPath, { force: true, maxRetries: 3, retryDelay: 50 });
     } catch {
     }
     throw err2;
   }
 }
+function renameWithRetry(src, dest, maxAttempts = 3) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      fs2.renameSync(src, dest);
+      return;
+    } catch (err2) {
+      const code = err2.code;
+      const retryable = process.platform === "win32" && (code === "EPERM" || code === "EBUSY");
+      if (!retryable || attempt === maxAttempts) {
+        throw err2;
+      }
+      const waitUntil = Date.now() + 100 * attempt;
+      while (Date.now() < waitUntil) {
+      }
+    }
+  }
+}
 
 // ../engine/dist/config.js
 import { execFileSync as execFileSync3 } from "node:child_process";
-import crypto3 from "node:crypto";
-import fs5 from "node:fs";
-import os3 from "node:os";
+import crypto2 from "node:crypto";
+import fs4 from "node:fs";
+import os4 from "node:os";
 import path4 from "node:path";
+
+// ../engine/dist/permissions.js
+import { execFileSync as execFileSync2 } from "node:child_process";
+import fs3 from "node:fs";
+import os3 from "node:os";
+import path3 from "node:path";
+var cachedWindowsSid;
+function getCurrentWindowsUserSid() {
+  if (process.platform !== "win32") {
+    return null;
+  }
+  if (cachedWindowsSid) {
+    return cachedWindowsSid;
+  }
+  try {
+    const out = execFileSync2("whoami", ["/user", "/fo", "csv", "/nh"], {
+      encoding: "utf8",
+      timeout: 1e4,
+      stdio: ["ignore", "pipe", "ignore"]
+    }).trim();
+    const match = /(S-1-[0-9-]+)/.exec(out);
+    if (match) {
+      cachedWindowsSid = match[1];
+      return cachedWindowsSid;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+function isProtectedParentPath(resolvedPath) {
+  const normalized = path3.resolve(resolvedPath).toLowerCase();
+  const root = path3.parse(normalized).root.toLowerCase();
+  const home = path3.resolve(os3.homedir()).toLowerCase();
+  const tmp = path3.resolve(os3.tmpdir()).toLowerCase();
+  return normalized === root || normalized === home || normalized === tmp;
+}
+function restrictToCurrentUser(targetPath, kind) {
+  const resolved = path3.resolve(targetPath);
+  if (isProtectedParentPath(resolved)) {
+    return {
+      applied: false,
+      mechanism: "none",
+      detail: "Refused to modify permissions on protected system/home/temp root directory"
+    };
+  }
+  if (process.platform !== "win32") {
+    const mode = kind === "dir" ? 448 : 384;
+    fs3.chmodSync(resolved, mode);
+    return {
+      applied: true,
+      mechanism: "posix-chmod",
+      detail: `mode 0${mode.toString(8)}`
+    };
+  }
+  const sid = getCurrentWindowsUserSid();
+  if (!sid) {
+    return {
+      applied: false,
+      mechanism: "none",
+      detail: "Unable to determine current Windows user SID for NTFS ACL restriction"
+    };
+  }
+  const grantRule = kind === "dir" ? `*${sid}:(OI)(CI)F` : `*${sid}:F`;
+  try {
+    execFileSync2("icacls", [resolved, "/inheritance:r", "/grant:r", grantRule], {
+      stdio: "ignore",
+      timeout: 1e4
+    });
+    return {
+      applied: true,
+      mechanism: "windows-icacls",
+      detail: "owner-only NTFS ACL"
+    };
+  } catch (err2) {
+    return {
+      applied: false,
+      mechanism: "none",
+      detail: `Failed to apply Windows NTFS ACL: ${err2 instanceof Error ? err2.message : "unknown error"}`
+    };
+  }
+}
+function verifyOwnerOnlyAccess(targetPath) {
+  const resolved = path3.resolve(targetPath);
+  if (process.platform !== "win32") {
+    const stat = fs3.statSync(resolved);
+    const ok = (stat.mode & 63) === 0;
+    return {
+      ok,
+      detail: ok ? `POSIX mode 0${(stat.mode & 511).toString(8)}` : "Group or world permissions set"
+    };
+  }
+  try {
+    const out = execFileSync2("icacls", [resolved], {
+      encoding: "utf8",
+      timeout: 1e4,
+      stdio: ["ignore", "pipe", "ignore"]
+    });
+    const forbiddenPrincipals = [
+      "Everyone:",
+      "BUILTIN\\Users:",
+      "NT AUTHORITY\\Authenticated Users:"
+    ];
+    for (const principal of forbiddenPrincipals) {
+      if (out.toLowerCase().includes(principal.toLowerCase())) {
+        return { ok: false, detail: `Broad NTFS ACL principal present (${principal})` };
+      }
+    }
+    return { ok: true, detail: "Windows NTFS ACL verified owner-only" };
+  } catch (err2) {
+    return {
+      ok: false,
+      detail: `Unable to verify Windows ACL: ${err2 instanceof Error ? err2.message : "unknown error"}`
+    };
+  }
+}
+
+// ../engine/dist/config.js
 function escapeTomlString(value) {
   if (/[\r\n\0]/.test(value)) {
     throw new Error("Control characters are prohibited in FRP config values");
@@ -16244,14 +16466,14 @@ function serializeFrpcConfig(input) {
   return lines.join("\n");
 }
 function writePrivateTempConfig(tomlContent, binaryPath) {
-  const dir = fs5.mkdtempSync(path4.join(os3.tmpdir(), `nexway-frpc-${crypto3.randomBytes(4).toString("hex")}-`));
-  fs5.chmodSync(dir, 448);
+  const dir = fs4.mkdtempSync(path4.join(os4.tmpdir(), `nexway-frpc-${crypto2.randomBytes(4).toString("hex")}-`));
+  restrictToCurrentUser(dir, "dir");
   const configPath = path4.join(dir, "frpc.toml");
-  fs5.writeFileSync(configPath, tomlContent, { mode: 384 });
-  fs5.chmodSync(configPath, 384);
+  fs4.writeFileSync(configPath, tomlContent, { mode: 384 });
+  restrictToCurrentUser(configPath, "file");
   const cleanup = () => {
     try {
-      fs5.rmSync(dir, { recursive: true, force: true });
+      fs4.rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
     } catch {
     }
   };
@@ -16273,6 +16495,17 @@ function writePrivateTempConfig(tomlContent, binaryPath) {
 // ../engine/dist/runner.js
 import { spawn } from "node:child_process";
 import { EventEmitter } from "node:events";
+var STRIPPED_PROXY_ENV_KEYS = /* @__PURE__ */ new Set(["http_proxy", "https_proxy", "all_proxy"]);
+function sanitizeChildEnv(env = process.env) {
+  const childEnv = {};
+  for (const [key, value] of Object.entries(env)) {
+    if (STRIPPED_PROXY_ENV_KEYS.has(key.toLowerCase())) {
+      continue;
+    }
+    childEnv[key] = value;
+  }
+  return childEnv;
+}
 var FrpcRunner = class extends EventEmitter {
   binaryPath;
   config;
@@ -16290,13 +16523,7 @@ var FrpcRunner = class extends EventEmitter {
     }
     const toml = serializeFrpcConfig(this.config);
     this.tempConfig = writePrivateTempConfig(toml, this.binaryPath);
-    const childEnv = { ...process.env };
-    delete childEnv.HTTP_PROXY;
-    delete childEnv.HTTPS_PROXY;
-    delete childEnv.http_proxy;
-    delete childEnv.https_proxy;
-    delete childEnv.ALL_PROXY;
-    delete childEnv.all_proxy;
+    const childEnv = sanitizeChildEnv(process.env);
     const secrets = [this.config.grant, this.config.engineToken];
     this.child = spawn(this.binaryPath, ["-c", this.tempConfig.configPath], {
       stdio: ["ignore", "pipe", "pipe"],
@@ -16362,7 +16589,247 @@ var FrpcRunner = class extends EventEmitter {
   }
 };
 
+// ../core/dist/credentials.js
+var KEYCHAIN_SERVICE = "space.nexway.cli";
+var KEYCHAIN_ACCOUNT = "default-device-token";
+var CredentialStore = class {
+  homeDir;
+  filePath;
+  useFileOnly;
+  constructor(customHome) {
+    this.homeDir = getNexwayHomeDir(customHome);
+    this.filePath = path5.join(this.homeDir, "credentials.json");
+    this.useFileOnly = Boolean(customHome) || Boolean(process.env.NEXWAY_HOME) || process.env.NEXWAY_CREDENTIAL_BACKEND === "file" || process.platform !== "darwin";
+  }
+  save(creds) {
+    if (!this.useFileOnly && process.platform === "darwin") {
+      try {
+        const payload = JSON.stringify(creds);
+        execFileSync4("security", [
+          "add-generic-password",
+          "-U",
+          "-s",
+          KEYCHAIN_SERVICE,
+          "-a",
+          KEYCHAIN_ACCOUNT,
+          "-w",
+          payload
+        ], { stdio: "ignore", timeout: 3e3 });
+        return { backend: "keychain" };
+      } catch {
+      }
+    }
+    fs5.mkdirSync(this.homeDir, { recursive: true, mode: 448 });
+    restrictToCurrentUser(this.homeDir, "dir");
+    fs5.writeFileSync(this.filePath, JSON.stringify(creds, null, 2) + "\n", { mode: 384 });
+    const perm = restrictToCurrentUser(this.filePath, "file");
+    const verified = verifyOwnerOnlyAccess(this.filePath);
+    const protectionNote = perm.applied && verified.ok ? perm.detail : `WARNING: could not verify owner-only file permissions (${verified.detail})`;
+    return {
+      backend: "file",
+      warning: `Stored device credential in local file (${this.filePath}, ${protectionNote})`
+    };
+  }
+  load() {
+    if (!this.useFileOnly && process.platform === "darwin") {
+      try {
+        const raw = execFileSync4("security", ["find-generic-password", "-s", KEYCHAIN_SERVICE, "-a", KEYCHAIN_ACCOUNT, "-w"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 3e3 }).trim();
+        if (raw) {
+          return JSON.parse(raw);
+        }
+      } catch {
+      }
+    }
+    if (!fs5.existsSync(this.filePath)) {
+      return null;
+    }
+    try {
+      return JSON.parse(fs5.readFileSync(this.filePath, "utf8"));
+    } catch {
+      return null;
+    }
+  }
+  clear() {
+    if (!this.useFileOnly && process.platform === "darwin") {
+      try {
+        execFileSync4("security", ["delete-generic-password", "-s", KEYCHAIN_SERVICE, "-a", KEYCHAIN_ACCOUNT], { stdio: "ignore", timeout: 3e3 });
+      } catch {
+      }
+    }
+    if (fs5.existsSync(this.filePath)) {
+      fs5.rmSync(this.filePath, { force: true, maxRetries: 3, retryDelay: 50 });
+    }
+  }
+};
+
+// ../core/dist/api-client.js
+import crypto3 from "node:crypto";
+import fs6 from "node:fs";
+import https from "node:https";
+var NexwayApiError = class extends Error {
+  statusCode;
+  code;
+  requestId;
+  constructor(statusCode, code, message, requestId) {
+    super(message);
+    this.statusCode = statusCode;
+    this.code = code;
+    this.requestId = requestId;
+    this.name = "NexwayApiError";
+  }
+};
+var NexwayApiClient = class {
+  options;
+  baseUrl;
+  ca;
+  constructor(options) {
+    this.options = options;
+    const parsed = new URL(options.apiUrl);
+    if (parsed.protocol !== "https:") {
+      throw new Error(`Refusing insecure API URL "${options.apiUrl}"; HTTPS is mandatory`);
+    }
+    this.baseUrl = parsed;
+    if (options.caCertPath) {
+      this.ca = fs6.readFileSync(options.caCertPath);
+    }
+  }
+  async request(method, reqPath, body, extraHeaders) {
+    const payload = body !== void 0 ? JSON.stringify(body) : void 0;
+    const headers = {
+      Host: this.baseUrl.hostname,
+      Accept: "application/json",
+      ...extraHeaders
+    };
+    if (this.options.deviceToken) {
+      headers.Authorization = `Bearer ${this.options.deviceToken}`;
+    }
+    if (payload !== void 0) {
+      headers["Content-Type"] = "application/json";
+      headers["Content-Length"] = String(Buffer.byteLength(payload));
+    }
+    const host = this.options.connectAddress ?? this.baseUrl.hostname;
+    const port = this.baseUrl.port ? Number.parseInt(this.baseUrl.port, 10) : 443;
+    return new Promise((resolve, reject) => {
+      const req = https.request({
+        host,
+        port,
+        path: reqPath,
+        method,
+        headers,
+        servername: this.baseUrl.hostname,
+        rejectUnauthorized: true,
+        // NEVER disable TLS verification
+        ca: this.ca,
+        timeout: this.options.timeoutMs ?? 15e3
+      }, (res) => {
+        const chunks = [];
+        res.on("data", (c) => chunks.push(c));
+        res.on("end", () => {
+          const rawText = Buffer.concat(chunks).toString("utf8");
+          const status = res.statusCode ?? 0;
+          if (status >= 200 && status < 300) {
+            if (status === 204 || !rawText) {
+              resolve(void 0);
+              return;
+            }
+            try {
+              resolve(JSON.parse(rawText));
+            } catch {
+              reject(new NexwayApiError(status, "INVALID_RESPONSE", "Malformed JSON from API"));
+            }
+            return;
+          }
+          try {
+            const errBody = JSON.parse(rawText);
+            if (errBody.error) {
+              reject(new NexwayApiError(status, errBody.error.code, errBody.error.message, errBody.error.requestId));
+              return;
+            }
+          } catch {
+          }
+          reject(new NexwayApiError(status, "HTTP_ERROR", `API returned HTTP ${status}`));
+        });
+      });
+      req.on("timeout", () => {
+        req.destroy(new Error("API request timed out"));
+      });
+      req.on("error", (err2) => {
+        reject(err2);
+      });
+      if (payload !== void 0) {
+        req.write(payload);
+      }
+      req.end();
+    });
+  }
+  async healthz() {
+    return this.request("GET", "/healthz");
+  }
+  async exchangeEnrollment(enrollmentToken, deviceLabel) {
+    return this.request("POST", "/v1/auth/exchange", {
+      enrollmentToken,
+      deviceLabel
+    });
+  }
+  async getMe() {
+    return this.request("GET", "/v1/me");
+  }
+  async logout() {
+    await this.request("POST", "/v1/auth/logout");
+  }
+  async createTunnel(input, idempotencyKey = `idk_${crypto3.randomBytes(16).toString("hex")}`) {
+    return this.request("POST", "/v1/tunnels", input, {
+      "Idempotency-Key": idempotencyKey
+    });
+  }
+  async listTunnels(params) {
+    const qs = new URLSearchParams();
+    if (params?.scope)
+      qs.set("scope", params.scope);
+    if (params?.state)
+      qs.set("state", params.state);
+    if (params?.cursor)
+      qs.set("cursor", params.cursor);
+    if (params?.limit)
+      qs.set("limit", String(params.limit));
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return this.request("GET", `/v1/tunnels${suffix}`);
+  }
+  async getTunnel(id) {
+    return this.request("GET", `/v1/tunnels/${encodeURIComponent(id)}`);
+  }
+  async stopTunnel(id) {
+    await this.request("POST", `/v1/tunnels/${encodeURIComponent(id)}/stop`);
+  }
+  async stopAllTunnels() {
+    return this.request("POST", "/v1/tunnels/stop-all");
+  }
+};
+
+// ../core/dist/preflight.js
+import net from "node:net";
+async function checkLocalPortListening(port, timeoutMs = 1500) {
+  return new Promise((resolve) => {
+    const socket = net.connect({ host: "127.0.0.1", port });
+    const timer = setTimeout(() => {
+      socket.destroy();
+      resolve(false);
+    }, timeoutMs);
+    socket.once("connect", () => {
+      clearTimeout(timer);
+      socket.destroy();
+      resolve(true);
+    });
+    socket.once("error", () => {
+      clearTimeout(timer);
+      socket.destroy();
+      resolve(false);
+    });
+  });
+}
+
 // ../core/dist/orchestrator.js
+import { EventEmitter as EventEmitter2 } from "node:events";
 var ActiveTunnelHandle = class extends EventEmitter2 {
   session;
   runner;
@@ -16656,7 +17123,7 @@ async function readSecretStdinOrPrompt(promptText, fromStdin) {
 }
 
 // src/index.ts
-var CLI_VERSION = "1.0.1";
+var CLI_VERSION = "1.1.0";
 function getCtx(cmd) {
   const opts = cmd.optsWithGlobals();
   return {
@@ -16697,7 +17164,7 @@ var program2 = new Command();
 program2.name("nexway").description(
   "Nexway \u2014 Beyond Localhost.\n\nWARNING: MVP tunnels create PUBLIC HTTPS URLs accessible to anyone with the URL.\nNever expose unauthenticated admin panels, databases, or production secrets."
 ).version(CLI_VERSION, "-v, --version", "Print CLI version").option("--json", "Output machine-readable JSON to stdout").option("--verbose", "Verbose redacted diagnostics to stderr").option("--no-color", "Disable ANSI colors");
-program2.command("login").description("Redeem a single-use invitation token and create a device credential").option("--device-label <label>", "Human-readable label for this device", os4.hostname()).option("--token-stdin", "Read enrollment token from stdin").action(async (opts, cmd) => {
+program2.command("login").description("Redeem a single-use invitation token and create a device credential").option("--device-label <label>", "Human-readable label for this device", os5.hostname()).option("--token-stdin", "Read enrollment token from stdin").action(async (opts, cmd) => {
   const ctx = getCtx(cmd);
   try {
     const token = await readSecretStdinOrPrompt("Enrollment token: ", Boolean(opts.tokenStdin));
@@ -16901,7 +17368,7 @@ program2.command("start").description("Start multiple tunnels defined in a valid
   const ctx = getCtx(cmd);
   let rawYaml;
   try {
-    rawYaml = fs6.readFileSync(opts.config, "utf8");
+    rawYaml = fs7.readFileSync(opts.config, "utf8");
   } catch (err2) {
     writeError(ctx, "VALIDATION_ERROR", `Cannot read config file: ${err2.message}`);
     process.exit(CLI_EXIT_CODES.VALIDATION);
@@ -17102,7 +17569,7 @@ program2.command("doctor").description("Run redacted diagnostics for TLS, API, F
   }
   try {
     const parsed = new URL(config.apiUrl);
-    const ca = config.caCertPath ? fs6.readFileSync(config.caCertPath) : void 0;
+    const ca = config.caCertPath ? fs7.readFileSync(config.caCertPath) : void 0;
     await new Promise((resolve, reject) => {
       const sock = tls.connect(
         {
@@ -17139,7 +17606,123 @@ program2.command("doctor").description("Run redacted diagnostics for TLS, API, F
     }
   }
 });
+var setupCmd = program2.command("setup").description("Configure local integrations for Nexway");
+setupCmd.command("ai-agents").description("Print Nexway skill & llms.txt setup instructions for coding agents").option(
+  "--client <client>",
+  "Target client (antigravity|claude-code|cursor|gemini-cli)",
+  "antigravity"
+).action((opts, cmd) => {
+  const ctx = getCtx(cmd);
+  const payload = {
+    client: opts.client,
+    llmsTxt: "https://nexway.space/llms.txt",
+    llmsFullTxt: "https://nexway.space/llms-full.txt",
+    commands: {
+      auth: "npx nexway-cli config add-authtoken <YOUR_AUTH_TOKEN>",
+      expose: "nexway http 3000 --subdomain myapp --public",
+      doctor: "nexway doctor --json"
+    }
+  };
+  if (ctx.json) {
+    writeJson(payload);
+  } else {
+    process.stdout.write(`Nexway AI Agent Setup (${opts.client})
+`);
+    process.stdout.write(`  llms.txt      : ${payload.llmsTxt}
+`);
+    process.stdout.write(`  llms-full.txt : ${payload.llmsFullTxt}
+`);
+    process.stdout.write(`  Auth command  : ${payload.commands.auth}
+`);
+    process.stdout.write(`  Tunnel start  : ${payload.commands.expose}
+`);
+  }
+});
 var configCmd = program2.command("config").description("Get or set allowlisted non-secret CLI settings");
+configCmd.command("add-authtoken <token>").description(
+  "Authenticate this CLI using a Nexway authtoken (nxd_...) or enrollment token (nxe_...)"
+).option(
+  "--device-label <label>",
+  "Human-readable label when redeeming an nxe_ token",
+  os5.hostname()
+).action(async (rawToken, opts, cmd) => {
+  const ctx = getCtx(cmd);
+  try {
+    const token = rawToken.trim();
+    if (!token || token.length < 16) {
+      writeError(
+        ctx,
+        "VALIDATION_ERROR",
+        "A valid Nexway authtoken (nxd_... or nxe_...) is required"
+      );
+      process.exit(CLI_EXIT_CODES.VALIDATION);
+    }
+    const { credsStore, config } = buildClient(false);
+    let deviceToken;
+    let deviceId;
+    let email;
+    let role;
+    let expiresAt;
+    if (token.startsWith("nxe_")) {
+      const client = new NexwayApiClient({
+        apiUrl: config.apiUrl,
+        caCertPath: config.caCertPath,
+        connectAddress: config.connectAddress
+      });
+      const res = await client.exchangeEnrollment(token, opts.deviceLabel);
+      deviceToken = res.deviceToken;
+      deviceId = res.deviceId;
+      email = res.user.email;
+      role = res.user.role;
+      expiresAt = res.expiresAt;
+    } else {
+      const client = new NexwayApiClient({
+        apiUrl: config.apiUrl,
+        deviceToken: token,
+        caCertPath: config.caCertPath,
+        connectAddress: config.connectAddress
+      });
+      const me = await client.getMe();
+      deviceToken = token;
+      deviceId = me.device.id;
+      email = me.user.email;
+      role = me.user.role;
+      expiresAt = me.device.expiresAt;
+    }
+    const saved = credsStore.save({
+      deviceToken,
+      deviceId,
+      email,
+      role,
+      expiresAt,
+      apiUrl: config.apiUrl
+    });
+    if (ctx.json) {
+      writeJson({
+        authenticated: true,
+        deviceId,
+        user: { email, role },
+        expiresAt,
+        storageBackend: saved.backend
+      });
+    } else {
+      process.stdout.write(`Authtoken saved (${saved.backend}).
+`);
+      process.stdout.write(`Authenticated as ${email} (${role})
+`);
+      process.stdout.write(`Device ID: ${deviceId} (expires ${expiresAt})
+`);
+      if (saved.warning) {
+        process.stderr.write(`Note: ${saved.warning}
+`);
+      }
+    }
+  } catch (err2) {
+    const mapped = mapErrorToExitCode(err2);
+    writeError(ctx, mapped.code, mapped.message, mapped.requestId);
+    process.exit(mapped.exitCode);
+  }
+});
 configCmd.command("get [key]").description("Read current non-secret configuration").action((key, _opts, cmd) => {
   const ctx = getCtx(cmd);
   const cfg = loadUserConfig();
