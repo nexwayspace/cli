@@ -57,13 +57,24 @@ nexway whoami
 
 ### 2. Expose a local HTTP server
 
+Every tunnel automatically receives a unique `*.nexway.my` HTTPS URL (custom subdomains on `nexway.my` are disabled for security and isolation):
+
 ```bash
-nexway http 3000 --subdomain myapp --public --ttl 2h
+# Public tunnel (auto-generated https://nx-xxxxxxxxxxxx.nexway.my)
+nexway http 3000 --public --ttl 2h
+
+# Password-protected private tunnel (auto-generates a strong password printed once)
+nexway http 3000 --private
+
+# Private tunnel with your own password (via stdin to avoid shell history)
+printf '%s' "$TUNNEL_PASS" | nexway http 3000 --private --password-stdin
+
+# Attach a verified Custom Domain from your Nexway organization
+nexway http 3000 --domain api.yourdomain.com --private
 ```
 
 - Supports HTTP/1.1, signed webhooks, WebSockets (`wss://`), and Server-Sent Events (SSE).
-- Preserves your application's `Authorization` header and sets server-controlled `X-Forwarded-Proto: https`.
-- Interactive runs prompt for explicit public exposure consent unless `--public` is passed.
+- Private tunnels present a branded browser password gate (setting a signed `HttpOnly` cookie) and accept `-H "X-Nexway-Password: <password>"` or HTTP Basic Auth for `curl` / API clients — preserving your app's own `Authorization` header.
 - Press `Ctrl+C` to stop the tunnel and revoke ingress immediately.
 
 ### 3. Multi-service project config (`nexway.yml`)
@@ -75,14 +86,13 @@ version: 1
 tunnels:
   web:
     port: 3000
-    subdomain: myapp-web
+    domain: app.yourdomain.com
     ttl: 2h
     visibility: public
   api:
     port: 4000
-    subdomain: myapp-api
     ttl: 2h
-    visibility: public
+    visibility: private
 ```
 
 Start all services together (transactional startup rolls back if any local port is unreachable):

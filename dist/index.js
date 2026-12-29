@@ -10744,6 +10744,7 @@ var RESERVED_LABELS = [
 var RESERVED_LABEL_SET = new Set(RESERVED_LABELS);
 var USER_ROLES = ["admin", "developer"];
 var DOMAIN_KINDS = ["reserved", "random", "system"];
+var VISIBILITY_MODES = ["public", "private"];
 var POLICY_DEFAULTS = {
   perUserActiveTunnels: 5,
   globalActiveTunnels: 100,
@@ -14978,8 +14979,11 @@ function parseDurationSeconds(input, maxSeconds = POLICY_DEFAULTS.maxTtlSeconds,
 }
 var ProjectTunnelEntrySchema = z.object({
   port: z.number().int().min(1).max(65535),
-  subdomain: z.string().optional(),
-  visibility: z.literal("public"),
+  subdomain: z.undefined({
+    invalid_type_error: 'Custom subdomains on nexway.my are disabled in nexway.yml; use "domain" with a verified custom domain or omit for auto-generated *.nexway.my'
+  }).optional(),
+  domain: z.string().trim().toLowerCase().regex(/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/, "Must be a valid fully qualified custom domain name").max(253).optional(),
+  visibility: z.enum(VISIBILITY_MODES).default("public"),
   ttl: z.union([z.string(), z.number().int()]).optional()
 }).strict();
 var ProjectConfigSchema = z.object({
@@ -15039,26 +15043,19 @@ function parseProjectConfigYaml(rawYaml, maxTtlSeconds = POLICY_DEFAULTS.maxTtlS
       error: `Invalid project config at ${issuePath}: ${firstIssue?.message ?? "validation failed"}`
     };
   }
-  const seenLabels = /* @__PURE__ */ new Set();
+  const seenDomains = /* @__PURE__ */ new Set();
   const tunnels = [];
   for (const [name, entry] of Object.entries(schemaResult.data.tunnels)) {
-    let normalizedSubdomain;
-    if (entry.subdomain !== void 0) {
-      const labelRes = validateLabel(entry.subdomain);
-      if (!labelRes.valid || !labelRes.normalized) {
+    let normalizedDomain;
+    if (entry.domain !== void 0) {
+      normalizedDomain = entry.domain.trim().toLowerCase();
+      if (seenDomains.has(normalizedDomain)) {
         return {
           valid: false,
-          error: `Tunnel "${name}": ${labelRes.error ?? "invalid subdomain"}`
+          error: `Duplicate custom domain "${normalizedDomain}" in project config`
         };
       }
-      if (seenLabels.has(labelRes.normalized)) {
-        return {
-          valid: false,
-          error: `Duplicate subdomain "${labelRes.normalized}" in project config`
-        };
-      }
-      seenLabels.add(labelRes.normalized);
-      normalizedSubdomain = labelRes.normalized;
+      seenDomains.add(normalizedDomain);
     }
     const ttlRes = entry.ttl !== void 0 ? parseDurationSeconds(entry.ttl, maxTtlSeconds) : { valid: true, seconds: Math.min(POLICY_DEFAULTS.defaultTtlSeconds, maxTtlSeconds) };
     if (!ttlRes.valid || ttlRes.seconds === void 0) {
@@ -15070,8 +15067,8 @@ function parseProjectConfigYaml(rawYaml, maxTtlSeconds = POLICY_DEFAULTS.maxTtlS
     tunnels.push({
       name,
       port: entry.port,
-      subdomain: normalizedSubdomain,
-      visibility: "public",
+      customDomain: normalizedDomain,
+      visibility: entry.visibility,
       ttlSeconds: ttlRes.seconds
     });
   }
@@ -15119,10 +15116,25 @@ var MeResponseSchema = z.object({
 });
 var CreateTunnelRequestSchema = z.object({
   port: z.number().int().min(1).max(65535),
-  subdomain: z.string().min(1).max(64).optional(),
+  subdomain: z.undefined({
+    invalid_type_error: "Custom subdomains on nexway.my are disabled; tunnels always receive a unique auto-generated *.nexway.my URL. Bind a verified custom domain via --domain instead."
+  }).optional(),
+  customDomain: z.string().trim().toLowerCase().regex(/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/, "Must be a valid fully qualified custom domain name (e.g. api.example.com)").max(253).optional(),
   ttlSeconds: z.number().int().min(POLICY_DEFAULTS.minTtlSeconds).max(POLICY_DEFAULTS.maxTtlSeconds).optional(),
-  visibility: z.literal("public")
-}).strict();
+  visibility: z.enum(VISIBILITY_MODES).default("public"),
+  password: z.string().min(6, "Tunnel access password must be at least 6 characters").max(128, "Tunnel access password must be at most 128 characters").optional()
+}).strict().refine((v) => v.password === void 0 || v.visibility === "private", 'Password can only be set when visibility is "private"');
+var UpdateTunnelAccessRequestSchema = z.object({
+  visibility: z.enum(VISIBILITY_MODES),
+  password: z.string().min(6).max(128).optional(),
+  rotatePassword: z.boolean().optional()
+}).strict().refine((v) => v.password === void 0 || v.visibility === "private", 'Password can only be set when visibility is "private"');
+var UpdateTunnelAccessResponseSchema = z.object({
+  id: z.string(),
+  visibility: z.enum(VISIBILITY_MODES),
+  hasPassword: z.boolean(),
+  accessPassword: z.string().optional()
+});
 var TunnelEngineGrantSchema = z.object({
   address: z.string(),
   port: z.number().int().min(1).max(65535),
@@ -15138,10 +15150,46 @@ var CreateTunnelResponseSchema = z.object({
   host: z.string(),
   url: z.string(),
   state: z.enum(TUNNEL_STATES),
-  visibility: z.literal("public"),
+  visibility: z.enum(VISIBILITY_MODES),
+  hasPassword: z.boolean().optional(),
+  accessPassword: z.string().optional(),
+  customDomains: z.array(z.string()).optional(),
   localPort: z.number().int(),
   expiresAt: z.string(),
   engine: TunnelEngineGrantSchema.optional()
+});
+var BandwidthPeriodSnapshotSchema = z.object({
+  periodStart: z.string(),
+  periodEnd: z.string(),
+  plan: z.enum(["free", "pro", "team", "enterprise"]),
+  includedBytes: z.number().min(0),
+  bytesIn: z.number().min(0),
+  bytesOut: z.number().min(0),
+  totalBytes: z.number().min(0),
+  overageBytes: z.number().min(0),
+  overageCostCents: z.number().int().min(0),
+  resetReason: z.enum(["cycle_rollover", "manual_reset"]),
+  archivedAt: z.string()
+});
+var BandwidthMeterSummarySchema = z.object({
+  tier: z.enum(["free", "paid"]),
+  plan: z.enum(["free", "pro", "team", "enterprise"]),
+  includedBytes: z.number().min(0),
+  bytesIn: z.number().min(0),
+  bytesOut: z.number().min(0),
+  totalBytes: z.number().min(0),
+  remainingIncludedBytes: z.number().min(0),
+  overageBytes: z.number().min(0),
+  overageRateCentsPerGb: z.number().int().min(0),
+  overageCostCents: z.number().int().min(0),
+  quotaExceeded: z.boolean(),
+  requestsCount: z.number().int().min(0).optional(),
+  maxRequestsPerPeriod: z.number().int().min(1).nullable().optional(),
+  requestQuotaExceeded: z.boolean().optional(),
+  lifetimeBytes: z.number().min(0),
+  periodStart: z.string(),
+  periodEnd: z.string(),
+  lastResetAt: z.string().nullable()
 });
 var SafeTunnelSummarySchema = z.object({
   id: z.string(),
@@ -15153,7 +15201,12 @@ var SafeTunnelSummarySchema = z.object({
   url: z.string(),
   localPort: z.number().int(),
   state: z.enum(TUNNEL_STATES),
-  visibility: z.literal("public"),
+  visibility: z.enum(VISIBILITY_MODES),
+  hasPassword: z.boolean().optional(),
+  customDomains: z.array(z.string()).optional(),
+  bytesIn: z.number().min(0).optional(),
+  bytesOut: z.number().min(0).optional(),
+  totalBytes: z.number().min(0).optional(),
   createdAt: z.string(),
   expiresAt: z.string(),
   lastConfirmedAt: z.string().nullable(),
@@ -15309,7 +15362,8 @@ var OverviewResponseSchema = z.object({
     quarantinedDomains: z.number().int().min(0),
     auditEvents24h: z.number().int().min(0)
   }).optional(),
-  policy: PolicySettingsSchema
+  policy: PolicySettingsSchema,
+  bandwidth: BandwidthMeterSummarySchema.optional()
 });
 var FrpPluginUserInfoSchema = z.object({
   user: z.string(),
@@ -15389,6 +15443,8 @@ var FrpHttpProxyStatusItemSchema = z.object({
   user: z.string().optional(),
   clientID: z.string().optional(),
   status: z.string(),
+  todayTrafficIn: z.number().nonnegative().optional(),
+  todayTrafficOut: z.number().nonnegative().optional(),
   lastStartTime: z.string().optional(),
   lastCloseTime: z.string().optional(),
   conf: z.object({
@@ -15537,20 +15593,65 @@ var CreateServiceUserRequestSchema = z.object({
   name: z.string().trim().min(2).max(80),
   description: z.string().trim().max(240).optional()
 }).strict();
+var DOMAIN_ENVIRONMENTS = ["production", "staging", "development"];
 var CreateCustomDomainRequestSchema = z.object({
-  hostname: z.string().trim().toLowerCase().regex(/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/, "Must be a valid fully qualified domain name (e.g. api.example.com)").max(253),
-  description: z.string().trim().max(160).optional()
+  hostname: z.string().trim().toLowerCase().transform((v) => v.replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/:\d+$/, "")).refine((v) => /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(v) && v.length <= 253, "Must be a valid fully qualified domain name (e.g. example.com or api.example.com)"),
+  description: z.string().trim().max(160).optional(),
+  isPrimary: z.boolean().optional(),
+  environment: z.enum(DOMAIN_ENVIRONMENTS).optional(),
+  preserveHostHeader: z.boolean().optional(),
+  forceHttps: z.boolean().optional()
+}).strict();
+var UpdateCustomDomainRequestSchema = z.object({
+  description: z.string().trim().max(160).optional(),
+  isPrimary: z.boolean().optional(),
+  environment: z.enum(DOMAIN_ENVIRONMENTS).optional(),
+  preserveHostHeader: z.boolean().optional(),
+  forceHttps: z.boolean().optional(),
+  boundTunnelId: z.string().regex(/^[a-f0-9]{24}$/i).nullable().optional()
+}).strict();
+var CreateDomainRedirectRequestSchema = z.object({
+  sourceDomain: z.string().trim().toLowerCase().min(3).max(253),
+  targetDomain: z.string().trim().toLowerCase().min(3).max(253),
+  statusCode: z.union([z.literal(301), z.literal(302), z.literal(307), z.literal(308)]).default(301),
+  preservePath: z.boolean().default(true),
+  enabled: z.boolean().default(true)
+}).strict().refine((v) => v.sourceDomain !== v.targetDomain, "Source and target domains must differ");
+var UpdateDomainRedirectRequestSchema = z.object({
+  statusCode: z.union([z.literal(301), z.literal(302), z.literal(307), z.literal(308)]).optional(),
+  preservePath: z.boolean().optional(),
+  enabled: z.boolean().optional()
 }).strict();
 var IngestTrafficEventRequestSchema = z.object({
   host: z.string().trim().min(1).max(255),
   method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]),
   path: z.string().trim().min(1).max(1024),
+  query: z.string().max(1024).optional(),
   status: z.number().int().min(100).max(599),
   durationMs: z.number().min(0).max(6e5),
+  upstreamDurationMs: z.number().min(0).max(6e5).optional(),
   clientIp: z.string().trim().max(64).default("127.0.0.1"),
   protocol: z.enum(["https", "wss", "sse", "tcp"]).default("https"),
-  edgeVerdict: z.enum(["allowed", "blocked_policy", "blocked_revoked"]).default("allowed"),
-  requestHeaders: z.record(z.string(), z.string()).optional()
+  edgeVerdict: z.enum(["allowed", "blocked_policy", "blocked_revoked", "blocked_quota", "blocked_auth"]).default("allowed"),
+  requestBytes: z.number().int().min(0).optional(),
+  responseBytes: z.number().int().min(0).optional(),
+  requestHeaders: z.record(z.string(), z.string()).optional(),
+  responseHeaders: z.record(z.string(), z.string()).optional(),
+  requestBodyPreview: z.string().max(65536).optional(),
+  responseBodyPreview: z.string().max(65536).optional(),
+  requestContentType: z.string().max(128).optional(),
+  responseContentType: z.string().max(128).optional()
+}).strict();
+var ReplayTrafficRequestSchema = z.object({
+  method: z.enum(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]).optional(),
+  path: z.string().trim().min(1).max(1024).optional(),
+  query: z.string().max(1024).optional(),
+  headers: z.record(z.string(), z.string()).optional(),
+  body: z.string().max(65536).nullable().optional()
+}).strict();
+var UpdateTrafficSettingsRequestSchema = z.object({
+  captureBodies: z.boolean(),
+  maxBodyBytes: z.number().int().min(1024).max(65536).optional()
 }).strict();
 var WEBHOOK_PROVIDERS = ["stripe", "github", "slack", "shopify", "custom_hmac"];
 var CreateEdgePolicyRequestSchema = z.object({
@@ -15580,8 +15681,13 @@ var UpdateNotificationConfigRequestSchema = z.object({
   slackWebhookUrl: z.string().url().max(512).or(z.literal("")).optional()
 }).strict();
 var UpdateBillingPlanRequestSchema = z.object({
-  plan: z.enum(["free", "pro", "team", "enterprise"]),
-  addons: z.array(z.enum(["sso_rbac", "traffic_90d", "dedicated_ip"])).optional()
+  plan: z.enum(["free", "pro", "team"]),
+  addons: z.array(z.enum(["traffic_90d", "dedicated_ip"])).optional()
+}).strict();
+var CreateCheckoutSessionRequestSchema = z.object({
+  plan: z.enum(["pro", "team"]),
+  billingInterval: z.enum(["month", "year"]).optional().default("month"),
+  addons: z.array(z.enum(["traffic_90d", "dedicated_ip"])).optional()
 }).strict();
 
 // ../engine/dist/manifest.js
@@ -16891,11 +16997,13 @@ async function startSingleTunnel(options) {
     throw err2;
   }
   const engine = await ensureEngineBinary({ cacheDir: options.cacheDir });
+  const visibility = options.visibility ?? "public";
   const created = await options.apiClient.createTunnel({
     port: options.port,
-    subdomain: options.subdomain,
+    ...options.customDomain ? { customDomain: options.customDomain } : {},
     ttlSeconds: options.ttlSeconds ?? POLICY_DEFAULTS.defaultTtlSeconds,
-    visibility: "public"
+    visibility,
+    ...visibility === "private" && options.password ? { password: options.password } : {}
   });
   if (!created.engine) {
     throw new Error("Server did not return tunnel engine grant credentials");
@@ -16969,7 +17077,8 @@ async function startMultiTunnels(tunnels, sharedOptions) {
       const handle = await startSingleTunnel({
         ...sharedOptions,
         port: t.port,
-        subdomain: t.subdomain,
+        customDomain: t.customDomain,
+        visibility: t.visibility,
         ttlSeconds: t.ttlSeconds
       });
       started.push(handle);
@@ -17123,7 +17232,7 @@ async function readSecretStdinOrPrompt(promptText, fromStdin) {
 }
 
 // src/index.ts
-var CLI_VERSION = "1.1.0";
+var CLI_VERSION = "1.2.1";
 function getCtx(cmd) {
   const opts = cmd.optsWithGlobals();
   return {
@@ -17150,19 +17259,35 @@ function buildClient(requireAuth) {
   return { client, credsStore, config };
 }
 function formatTunnelBanner(session) {
-  return [
-    `Nexway v${CLI_VERSION}                    ONLINE`,
-    `Forwarding: ${session.url}`,
-    `        ->  http://127.0.0.1:${session.localPort}`,
-    `Visibility: PUBLIC (anyone with URL can access)`,
-    `Expires:    ${session.expiresAt}`,
-    `Session:    ${session.id}`,
-    `Press Ctrl+C to stop`
-  ].join("\n");
+  const isPrivate = session.visibility === "private";
+  const lines = [`Nexway v${CLI_VERSION}                    ONLINE`, `Forwarding: ${session.url}`];
+  if (session.customDomains && session.customDomains.length > 0) {
+    for (const cd of session.customDomains) {
+      lines.push(`Custom URL: https://${cd}`);
+    }
+  }
+  lines.push(`        ->  http://127.0.0.1:${session.localPort}`);
+  lines.push(
+    isPrivate ? `Visibility: PRIVATE (password-protected)` : `Visibility: PUBLIC (anyone with URL can access)`
+  );
+  if (isPrivate && session.accessPassword) {
+    lines.push(
+      `Password:   ${session.accessPassword}  (shown once; share with authorized viewers)`
+    );
+    lines.push(`CLI / curl: -H "X-Nexway-Password: <password>"`);
+  } else if (isPrivate) {
+    lines.push(
+      `Password:   (custom password active; CLI / curl: -H "X-Nexway-Password: <password>")`
+    );
+  }
+  lines.push(`Expires:    ${session.expiresAt}`);
+  lines.push(`Session:    ${session.id}`);
+  lines.push(`Press Ctrl+C to stop`);
+  return lines.join("\n");
 }
 var program2 = new Command();
 program2.name("nexway").description(
-  "Nexway \u2014 Beyond Localhost.\n\nWARNING: MVP tunnels create PUBLIC HTTPS URLs accessible to anyone with the URL.\nNever expose unauthenticated admin panels, databases, or production secrets."
+  "Nexway \u2014 Beyond Localhost.\n\nEach tunnel receives a unique auto-generated *.nexway.my HTTPS URL.\nUse --private for password-protected tunnels, or --public to acknowledge public access."
 ).version(CLI_VERSION, "-v, --version", "Print CLI version").option("--json", "Output machine-readable JSON to stdout").option("--verbose", "Verbose redacted diagnostics to stderr").option("--no-color", "Disable ANSI colors");
 program2.command("login").description("Redeem a single-use invitation token and create a device credential").option("--device-label <label>", "Human-readable label for this device", os5.hostname()).option("--token-stdin", "Read enrollment token from stdin").action(async (opts, cmd) => {
   const ctx = getCtx(cmd);
@@ -17263,7 +17388,12 @@ program2.command("whoami").description("Display current authenticated user, role
     process.exit(mapped.exitCode);
   }
 });
-program2.command("http <port>").description("Expose a local HTTP loopback port over a public HTTPS tunnel").option("--subdomain <label>", "Request a custom subdomain label").option("--ttl <duration>", "Tunnel TTL duration (e.g. 30m, 2h, 24h)").option("--public", "Acknowledge that the tunnel URL will be publicly accessible").action(
+program2.command("http <port>").description(
+  "Expose a local HTTP loopback port over a unique auto-generated *.nexway.my HTTPS tunnel"
+).option(
+  "--subdomain <label>",
+  "(Disabled) Custom subdomains on nexway.my are no longer supported"
+).option("--domain <hostname>", "Attach a verified custom domain from your active organization").option("--ttl <duration>", "Tunnel TTL duration (e.g. 30m, 2h, 24h)").option("--public", "Acknowledge that the tunnel URL will be publicly accessible").option("--private", "Protect this tunnel with a password (auto-generated unless provided)").option("--password <password>", "Custom access password for --private tunnels (min 6 chars)").option("--password-stdin", "Read custom access password from stdin for --private tunnels").option("--prompt-password", "Prompt interactively for a custom password with --private").action(
   async (portStr, opts, cmd) => {
     const ctx = getCtx(cmd);
     const port = Number.parseInt(portStr, 10);
@@ -17272,18 +17402,39 @@ program2.command("http <port>").description("Expose a local HTTP loopback port o
       writeError(ctx, "VALIDATION_ERROR", portCheck.error ?? "Invalid port");
       process.exit(CLI_EXIT_CODES.VALIDATION);
     }
-    let subdomain;
-    if (opts.subdomain) {
-      const labelCheck = validateLabel(opts.subdomain);
-      if (!labelCheck.valid || !labelCheck.normalized) {
-        writeError(
-          ctx,
-          labelCheck.code ?? "VALIDATION_ERROR",
-          labelCheck.error ?? "Invalid label"
-        );
+    if (opts.subdomain !== void 0) {
+      writeError(
+        ctx,
+        "CUSTOM_SUBDOMAIN_DISABLED",
+        "Custom subdomains on nexway.my are disabled; Nexway automatically assigns a unique *.nexway.my URL. Use --domain <verified-hostname> for custom domains."
+      );
+      process.exit(CLI_EXIT_CODES.VALIDATION);
+    }
+    if (opts.public && opts.private) {
+      writeError(
+        ctx,
+        "VALIDATION_ERROR",
+        "Cannot combine --public and --private. Choose one visibility mode."
+      );
+      process.exit(CLI_EXIT_CODES.VALIDATION);
+    }
+    const isPrivate = Boolean(opts.private);
+    if (!isPrivate && (opts.password || opts.passwordStdin || opts.promptPassword)) {
+      writeError(
+        ctx,
+        "VALIDATION_ERROR",
+        "--password / --password-stdin / --prompt-password require --private."
+      );
+      process.exit(CLI_EXIT_CODES.VALIDATION);
+    }
+    let customDomain;
+    if (opts.domain) {
+      const cleaned = opts.domain.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/:\d+$/, "");
+      if (!/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(cleaned)) {
+        writeError(ctx, "VALIDATION_ERROR", `Invalid custom domain "${opts.domain}"`);
         process.exit(CLI_EXIT_CODES.VALIDATION);
       }
-      subdomain = labelCheck.normalized;
+      customDomain = cleaned;
     }
     let ttlSeconds;
     if (opts.ttl) {
@@ -17294,17 +17445,34 @@ program2.command("http <port>").description("Expose a local HTTP loopback port o
       }
       ttlSeconds = ttlCheck.seconds;
     }
-    if (!opts.public) {
+    let password;
+    if (isPrivate) {
+      if (opts.passwordStdin) {
+        password = await readSecretStdinOrPrompt("Tunnel password: ", true);
+      } else if (opts.promptPassword) {
+        password = await readSecretStdinOrPrompt("Tunnel password (min 6 chars): ", false);
+      } else if (opts.password) {
+        password = opts.password.trim();
+      }
+      if (password !== void 0 && (password.length < 6 || password.length > 128)) {
+        writeError(
+          ctx,
+          "VALIDATION_ERROR",
+          "Tunnel password must be between 6 and 128 characters."
+        );
+        process.exit(CLI_EXIT_CODES.VALIDATION);
+      }
+    } else if (!opts.public) {
       if (!process.stdin.isTTY || ctx.json) {
         writeError(
           ctx,
           "CONSENT_REQUIRED",
-          "Non-interactive launch requires --public to acknowledge public URL exposure."
+          "Non-interactive launch requires --public or --private."
         );
         process.exit(CLI_EXIT_CODES.VALIDATION);
       }
       const answer = await promptLine(
-        `WARNING: http://127.0.0.1:${port} will be exposed at a PUBLIC HTTPS URL accessible to anyone with the link.
+        `WARNING: http://127.0.0.1:${port} will be exposed at a PUBLIC HTTPS URL accessible to anyone with the link (or cancel and use --private for password protection).
 Continue? [y/N]: `
       );
       if (answer.toLowerCase() !== "y" && answer.toLowerCase() !== "yes") {
@@ -17317,7 +17485,9 @@ Continue? [y/N]: `
       const handle = await startSingleTunnel({
         apiClient: client,
         port,
-        subdomain,
+        customDomain,
+        visibility: isPrivate ? "private" : "public",
+        password,
         ttlSeconds,
         caCertPath: config.caCertPath,
         connectAddress: config.connectAddress,
@@ -17331,6 +17501,9 @@ Continue? [y/N]: `
           sessionId: handle.session.id,
           host: handle.session.host,
           url: handle.session.url,
+          visibility: handle.session.visibility,
+          ...handle.session.accessPassword ? { accessPassword: handle.session.accessPassword } : {},
+          ...handle.session.customDomains ? { customDomains: handle.session.customDomains } : {},
           expiresAt: handle.session.expiresAt
         });
       } else {
@@ -17619,7 +17792,9 @@ setupCmd.command("ai-agents").description("Print Nexway skill & llms.txt setup i
     llmsFullTxt: "https://nexway.space/llms-full.txt",
     commands: {
       auth: "npx nexway-cli config add-authtoken <YOUR_AUTH_TOKEN>",
-      expose: "nexway http 3000 --subdomain myapp --public",
+      exposePublic: "nexway http 3000 --public",
+      exposePrivate: "nexway http 3000 --private",
+      exposeCustomDomain: "nexway http 3000 --domain api.yourdomain.com --private",
       doctor: "nexway doctor --json"
     }
   };
@@ -17634,7 +17809,11 @@ setupCmd.command("ai-agents").description("Print Nexway skill & llms.txt setup i
 `);
     process.stdout.write(`  Auth command  : ${payload.commands.auth}
 `);
-    process.stdout.write(`  Tunnel start  : ${payload.commands.expose}
+    process.stdout.write(`  Public tunnel : ${payload.commands.exposePublic}
+`);
+    process.stdout.write(`  Private tunnel: ${payload.commands.exposePrivate}
+`);
+    process.stdout.write(`  Custom domain : ${payload.commands.exposeCustomDomain}
 `);
   }
 });
