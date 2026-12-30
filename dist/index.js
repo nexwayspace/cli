@@ -15304,22 +15304,56 @@ var AdminReenrollResponseSchema = z.object({
   expiresAt: z.string()
 });
 var AUDIT_RESULTS = ["success", "denied", "error"];
+var AUDIT_CATEGORIES = [
+  "auth",
+  "mfa",
+  "tunnel",
+  "domain",
+  "policy",
+  "organization",
+  "billing",
+  "device",
+  "traffic",
+  "admin"
+];
+var AUDIT_SEVERITIES = ["info", "warning", "critical"];
+var AUDIT_SOURCES = ["web", "cli", "desktop", "api", "webhook", "system"];
 var SafeAuditLogEntrySchema = z.object({
   id: z.string(),
+  orgId: z.string().nullable().optional(),
+  orgName: z.string().nullable().optional(),
   actorId: z.string().nullable(),
-  actorEmail: z.string().email().nullable().optional(),
+  actorEmail: z.string().nullable().optional(),
   deviceId: z.string().nullable(),
   action: z.string(),
+  category: z.enum(AUDIT_CATEGORIES).optional(),
+  severity: z.enum(AUDIT_SEVERITIES).optional(),
+  summary: z.string().optional(),
   targetType: z.string(),
   targetId: z.string(),
   result: z.enum(AUDIT_RESULTS),
+  source: z.enum(AUDIT_SOURCES).optional(),
+  ipAddress: z.string().nullable().optional(),
+  userAgent: z.string().nullable().optional(),
   requestId: z.string(),
   createdAt: z.string(),
   details: z.record(z.string(), z.unknown())
 });
+var AuditLogStatsSchema = z.object({
+  totalInWindow: z.number().int().min(0),
+  deniedCount: z.number().int().min(0),
+  errorCount: z.number().int().min(0),
+  criticalCount: z.number().int().min(0),
+  uniqueActors: z.number().int().min(0),
+  categoryCounts: z.record(z.string(), z.number().int().min(0))
+});
 var AuditLogListResponseSchema = z.object({
   items: z.array(SafeAuditLogEntrySchema),
-  nextCursor: z.string().nullable()
+  nextCursor: z.string().nullable(),
+  retentionHours: z.number().int().min(1).optional(),
+  retentionLabel: z.string().optional(),
+  plan: z.string().optional(),
+  stats: AuditLogStatsSchema.optional()
 });
 var PolicySettingsSchema = z.object({
   perUserActiveTunnels: z.number().int().min(1).max(100),
@@ -15342,7 +15376,7 @@ var AdminPatchSettingsRequestSchema = z.object({
 var OverviewResponseSchema = z.object({
   domain: z.string(),
   publicPort: z.number().int(),
-  frpVersion: z.string(),
+  frpVersion: z.string().optional(),
   role: z.enum(USER_ROLES),
   personal: z.object({
     activeTunnels: z.number().int().min(0),
@@ -16325,7 +16359,7 @@ function formatBinaryExecutionError(binaryPath, err2, platform = process.platfor
   const code = errObj?.code;
   const msg = errObj instanceof Error ? errObj.message : String(err2);
   if (platform === "win32" && (code === "EPERM" || code === "EACCES" || msg.includes("EPERM") || msg.includes("EACCES"))) {
-    const wrapped = new Error(`Unable to execute FRP binary "${binaryPath}" (${code ?? "EPERM"}). On Windows, Microsoft Defender may block unsigned fatedier/frp binaries as "PUA:Win32/FRProxy". Consider running Nexway inside WSL 2 or reviewing the block in Windows Security per your team IT policy.`);
+    const wrapped = new Error(`Unable to execute Nexway tunnel engine binary "${binaryPath}" (${code ?? "EPERM"}). On Windows, Microsoft Defender may block the unsigned tunnel engine binary. Consider running Nexway inside WSL 2 or allowing the cached binary in Windows Security per your team IT policy.`);
     wrapped.code = code ?? "EPERM";
     return wrapped;
   }
@@ -16343,7 +16377,7 @@ function verifyBinaryVersion(binaryPath) {
     throw formatBinaryExecutionError(binaryPath, err2);
   }
   if (out !== ENGINE_MANIFEST.frpVersion) {
-    throw new Error(`FRP binary version mismatch: expected ${ENGINE_MANIFEST.frpVersion}, got "${out}"`);
+    throw new Error(`Tunnel engine binary version verification failed`);
   }
   return out;
 }
@@ -16353,7 +16387,7 @@ async function defaultDownload(url) {
   }
   const resp = await fetch(url, { redirect: "follow" });
   if (!resp.ok) {
-    throw new Error(`Failed to download FRP engine (${resp.status}): ${url}`);
+    throw new Error(`Failed to download Nexway tunnel engine (${resp.status})`);
   }
   const arr = await resp.arrayBuffer();
   return Buffer.from(arr);
@@ -16369,7 +16403,7 @@ async function ensureEngineBinary(options = {}) {
   const archiveBuf = await download(artifact.releaseUrl);
   const actualSha = sha256Buffer(archiveBuf);
   if (actualSha !== artifact.artifactSha256) {
-    throw new Error(`FRP artifact SHA-256 mismatch! Expected ${artifact.artifactSha256}, got ${actualSha}`);
+    throw new Error(`Tunnel engine integrity check failed (SHA-256 mismatch)`);
   }
   const binaryBuf = artifact.archiveType === "tar.gz" ? extractSingleFileFromTarGz(archiveBuf, artifact.archiveEntryPath) : extractSingleFileFromZip(archiveBuf, artifact.archiveEntryPath);
   const targetDir = path2.dirname(targetPath);
@@ -16535,7 +16569,7 @@ function verifyOwnerOnlyAccess(targetPath) {
 // ../engine/dist/config.js
 function escapeTomlString(value) {
   if (/[\r\n\0]/.test(value)) {
-    throw new Error("Control characters are prohibited in FRP config values");
+    throw new Error("Control characters are prohibited in tunnel config values");
   }
   return JSON.stringify(value);
 }
@@ -16592,7 +16626,7 @@ function writePrivateTempConfig(tomlContent, binaryPath) {
       });
     } catch (err2) {
       cleanup();
-      throw new Error(`frpc config verification failed: ${err2 instanceof Error ? err2.message : "unknown error"}`);
+      throw new Error(`Tunnel engine config verification failed: ${err2 instanceof Error ? err2.message : "unknown error"}`);
     }
   }
   return { dir, configPath, cleanup };
@@ -16641,7 +16675,8 @@ var FrpcRunner = class extends EventEmitter {
       for (const rawLine of lines) {
         if (!rawLine.trim())
           continue;
-        this.emit("log", redactString(rawLine, secrets));
+        const cleaned = redactString(rawLine, secrets).replace(/\bfrpc\b/gi, "nexway-engine").replace(/\bfrps\b/gi, "nexway-edge").replace(/\bfrp\b/gi, "nexway");
+        this.emit("log", cleaned);
       }
     };
     this.child.stdout?.on("data", handleStream);
@@ -16804,6 +16839,7 @@ var NexwayApiClient = class {
     const headers = {
       Host: this.baseUrl.hostname,
       Accept: "application/json",
+      "User-Agent": "nexway-cli/1.2.1",
       ...extraHeaders
     };
     if (this.options.deviceToken) {
@@ -17041,7 +17077,7 @@ async function startSingleTunnel(options) {
     const deadline = Date.now() + (options.activationTimeoutMs ?? 3e4);
     while (Date.now() < deadline) {
       if (earlyExitState.exited) {
-        throw new Error(`FRP engine exited before tunnel became active (code=${earlyExitState.code})`);
+        throw new Error(`Tunnel engine exited before tunnel became active (code=${earlyExitState.code})`);
       }
       const detail = await options.apiClient.getTunnel(created.id);
       if (detail.state === "active" && detail.freshness.confirmedOnline) {
@@ -17232,7 +17268,7 @@ async function readSecretStdinOrPrompt(promptText, fromStdin) {
 }
 
 // src/index.ts
-var CLI_VERSION = "1.2.1";
+var CLI_VERSION = "1.2.2";
 function getCtx(cmd) {
   const opts = cmd.optsWithGlobals();
   return {
@@ -17712,12 +17748,11 @@ program2.command("stop-all").description("Revoke all of your non-terminal tunnel
     process.exit(mapped.exitCode);
   }
 });
-program2.command("doctor").description("Run redacted diagnostics for TLS, API, FRP engine, and optional local port").option("--port <port>", "Optional local loopback port to test").action(async (opts, cmd) => {
+program2.command("doctor").description("Run redacted diagnostics for TLS, API, tunnel engine, and optional local port").option("--port <port>", "Optional local loopback port to test").action(async (opts, cmd) => {
   const ctx = getCtx(cmd);
   const config = loadUserConfig();
   const checks = {
     cliVersion: CLI_VERSION,
-    pinnedFrpVersion: ENGINE_MANIFEST.frpVersion,
     apiUrl: config.apiUrl,
     platform: `${process.platform}-${process.arch}`
   };
@@ -17725,9 +17760,9 @@ program2.command("doctor").description("Run redacted diagnostics for TLS, API, F
     const artifact = resolveEngineArtifact();
     checks.manifestSupported = true;
     checks.platformQualified = artifact.qualified;
-    const eng = await ensureEngineBinary();
+    await ensureEngineBinary();
     checks.engineInstalled = true;
-    checks.engineVersion = eng.version;
+    checks.engineStatus = "verified";
   } catch (err2) {
     checks.engineInstalled = false;
     checks.engineError = redactString(err2.message);
