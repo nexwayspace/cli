@@ -4,7 +4,7 @@ All notable changes to `nexway-cli` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
-## [1.2.2] - 2026-12-24
+## [1.2.3] - 2026-12-24
 
 ### Added
 - Initial public release of `nexway-cli` (`nexway` executable) under the Apache-2.0 license.

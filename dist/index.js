@@ -10657,7 +10657,15 @@ function loadUserConfig(customHome) {
   if (!fs.existsSync(filePath)) {
     return { ...DEFAULT_CONFIG, ...envOverrides };
   }
-  const raw = JSON.parse(fs.readFileSync(filePath, "utf8"));
+  let raw = {};
+  try {
+    const parsed = JSON.parse(fs.readFileSync(filePath, "utf8"));
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      raw = parsed;
+    }
+  } catch {
+    return { ...DEFAULT_CONFIG, ...envOverrides };
+  }
   const safe = { ...DEFAULT_CONFIG };
   if (typeof raw.apiUrl === "string")
     safe.apiUrl = raw.apiUrl;
@@ -10703,7 +10711,9 @@ function setUserConfigValue(key, value, customHome) {
   const home = getNexwayHomeDir(customHome);
   fs.mkdirSync(home, { recursive: true, mode: 448 });
   const filePath = getConfigFilePath(customHome);
-  fs.writeFileSync(filePath, JSON.stringify(current, null, 2) + "\n", { mode: 384 });
+  const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(current, null, 2) + "\n", { mode: 384 });
+  fs.renameSync(tmpPath, filePath);
   return current;
 }
 
@@ -16811,11 +16821,13 @@ var NexwayApiError = class extends Error {
   statusCode;
   code;
   requestId;
-  constructor(statusCode, code, message, requestId) {
+  retryAfterSec;
+  constructor(statusCode, code, message, requestId, retryAfterSec) {
     super(message);
     this.statusCode = statusCode;
     this.code = code;
     this.requestId = requestId;
+    this.retryAfterSec = retryAfterSec;
     this.name = "NexwayApiError";
   }
 };
@@ -16881,21 +16893,28 @@ var NexwayApiClient = class {
             }
             return;
           }
+          const retryHeader = res.headers["retry-after"];
+          const parsedRetry = typeof retryHeader === "string" ? Number.parseInt(retryHeader, 10) : Number.NaN;
+          const retryAfterSec = Number.isFinite(parsedRetry) && parsedRetry > 0 ? parsedRetry : void 0;
           try {
             const errBody = JSON.parse(rawText);
             if (errBody.error) {
-              reject(new NexwayApiError(status, errBody.error.code, errBody.error.message, errBody.error.requestId));
+              reject(new NexwayApiError(status, errBody.error.code, errBody.error.message, errBody.error.requestId, retryAfterSec));
               return;
             }
           } catch {
           }
-          reject(new NexwayApiError(status, "HTTP_ERROR", `API returned HTTP ${status}`));
+          reject(new NexwayApiError(status, status === 429 ? "RATE_LIMITED" : "HTTP_ERROR", `API returned HTTP ${status}`, void 0, retryAfterSec));
         });
       });
       req.on("timeout", () => {
-        req.destroy(new Error("API request timed out"));
+        req.destroy(new NexwayApiError(408, "TIMEOUT", "API request timed out"));
       });
       req.on("error", (err2) => {
+        if (err2 instanceof NexwayApiError) {
+          reject(err2);
+          return;
+        }
         reject(err2);
       });
       if (payload !== void 0) {
@@ -16950,9 +16969,10 @@ var NexwayApiClient = class {
 
 // ../core/dist/preflight.js
 import net from "node:net";
-async function checkLocalPortListening(port, timeoutMs = 1500) {
+async function checkLocalPortListening(port, timeoutMs = 1500, host = "127.0.0.1") {
+  const normalizedHost = !host || host.trim().toLowerCase() === "localhost" ? "127.0.0.1" : host.trim();
   return new Promise((resolve) => {
-    const socket = net.connect({ host: "127.0.0.1", port });
+    const socket = net.connect({ host: normalizedHost, port });
     const timer = setTimeout(() => {
       socket.destroy();
       resolve(false);
@@ -16979,6 +16999,7 @@ var ActiveTunnelHandle = class extends EventEmitter2 {
   pollIntervalMs;
   pollTimer = null;
   stopped = false;
+  polling = false;
   constructor(session, runner, apiClient, pollIntervalMs) {
     super();
     this.session = session;
@@ -16990,14 +17011,15 @@ var ActiveTunnelHandle = class extends EventEmitter2 {
   startMonitoring() {
     const expiresAtMs = new Date(this.session.expiresAt).getTime();
     this.pollTimer = setInterval(async () => {
-      if (this.stopped)
+      if (this.stopped || this.polling)
         return;
-      if (Date.now() >= expiresAtMs) {
-        this.emit("terminated", "expired");
-        await this.stop(false);
-        return;
-      }
+      this.polling = true;
       try {
+        if (Date.now() >= expiresAtMs) {
+          this.emit("terminated", "expired");
+          await this.stop(false);
+          return;
+        }
         const detail = await this.apiClient.getTunnel(this.session.id);
         this.emit("state", detail.state);
         if (isTerminalState(detail.state)) {
@@ -17005,6 +17027,8 @@ var ActiveTunnelHandle = class extends EventEmitter2 {
           await this.stop(false);
         }
       } catch {
+      } finally {
+        this.polling = false;
       }
     }, this.pollIntervalMs);
   }
@@ -17065,8 +17089,13 @@ async function startSingleTunnel(options) {
   const earlyExitState = {
     exited: false,
     code: null,
-    signal: null
+    signal: null,
+    spawnError: null
   };
+  runner.on("error", (err2) => {
+    earlyExitState.exited = true;
+    earlyExitState.spawnError = err2;
+  });
   runner.once("exit", (code, signal) => {
     earlyExitState.exited = true;
     earlyExitState.code = code;
@@ -17076,6 +17105,9 @@ async function startSingleTunnel(options) {
     runner.start();
     const deadline = Date.now() + (options.activationTimeoutMs ?? 3e4);
     while (Date.now() < deadline) {
+      if (earlyExitState.spawnError) {
+        throw new Error(`Tunnel engine failed to start: ${earlyExitState.spawnError.message}`);
+      }
       if (earlyExitState.exited) {
         throw new Error(`Tunnel engine exited before tunnel became active (code=${earlyExitState.code})`);
       }
@@ -17268,7 +17300,7 @@ async function readSecretStdinOrPrompt(promptText, fromStdin) {
 }
 
 // src/index.ts
-var CLI_VERSION = "1.2.2";
+var CLI_VERSION = "1.2.3";
 function getCtx(cmd) {
   const opts = cmd.optsWithGlobals();
   return {
